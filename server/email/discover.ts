@@ -66,6 +66,15 @@ const KNOWN: ReadonlyArray<{ domain?: RegExp; host?: RegExp; imap: string; smtp:
   { host: /(?:^|\.)strato\.de$/u, imap: "imap.strato.de", smtp: "smtp.strato.de" },
   { host: /(?:^|\.)zoho\.[a-z.]+$/u, imap: "imap.zoho.com", smtp: "smtp.zoho.com" },
   { host: /(?:^|\.)(?:fastmail\.com|messagingengine\.com)$/u, imap: "imap.fastmail.com", smtp: "smtp.fastmail.com" },
+  // Chinese providers publish their own pairs the same way, and their submission ports take TLS on 465.
+  { domain: /^(?:qq|foxmail|vip\.qq)\.com$/u, host: /\.qq\.com$/u, imap: "imap.qq.com", smtp: "smtp.qq.com", smtps: true },
+  { domain: /^163\.com$/u, host: /\.163\.com$/u, imap: "imap.163.com", smtp: "smtp.163.com", smtps: true },
+  { domain: /^126\.com$/u, host: /\.126\.com$/u, imap: "imap.126.com", smtp: "smtp.126.com", smtps: true },
+  { domain: /^yeah\.net$/u, host: /\.yeah\.net$/u, imap: "imap.yeah.net", smtp: "smtp.yeah.net", smtps: true },
+  { domain: /^aliyun\.(?:com|cn)$/u, imap: "imap.aliyun.com", smtp: "smtp.aliyun.com", smtps: true },
+  { domain: /^(?:sina|vip\.sina)\.com$/u, host: /\.sina\.com$/u, imap: "imap.sina.com", smtp: "smtp.sina.com", smtps: true },
+  { domain: /^139\.com$/u, host: /\.139\.com$/u, imap: "imap.139.com", smtp: "smtp.139.com", smtps: true },
+  { domain: /^189\.cn$/u, host: /\.189\.cn$/u, imap: "imap.189.cn", smtp: "smtp.189.cn", smtps: true },
 ];
 
 const imapOn = (host: string): EmailServer[] => [{ host, port: IMAPS, secure: true }, { host, port: IMAP_STARTTLS, secure: false }];

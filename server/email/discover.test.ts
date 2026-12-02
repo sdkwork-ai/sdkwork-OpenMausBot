@@ -73,6 +73,18 @@ describe("where a mailbox's servers are", () => {
     expect(found.smtp.slice(0, 2)).toEqual([{ host: "smtp.easyname.com", port: 465, secure: true }, { host: "smtp.easyname.com", port: 587, secure: false }]);
   });
 
+  it("knows the Chinese providers from the address alone, sending with TLS on 465", async () => {
+    const qq = await discoverMailServers("someone@qq.com", deps());
+    expect(qq.imap[0]).toEqual({ host: "imap.qq.com", port: 993, secure: true });
+    expect(qq.smtp.slice(0, 2)).toEqual([
+      { host: "smtp.qq.com", port: 465, secure: true },
+      { host: "smtp.qq.com", port: 587, secure: false },
+    ]);
+    const netease = await discoverMailServers("someone@163.com", deps());
+    expect(netease.imap[0]).toEqual({ host: "imap.163.com", port: 993, secure: true });
+    expect(netease.smtp[0]).toEqual({ host: "smtp.163.com", port: 465, secure: true });
+  });
+
   it("the outgoing server beside an incoming one: smtp.x and mail.x for imap.x or pop.x, on both ports", () => {
     expect(smtpBeside("imap.wh20.easyname.systems").map((server) => `${server.host}:${server.port}`)).toEqual([
       "smtp.wh20.easyname.systems:587", "smtp.wh20.easyname.systems:465", "mail.wh20.easyname.systems:587", "mail.wh20.easyname.systems:465",
