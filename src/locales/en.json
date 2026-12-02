@@ -12626,5 +12626,14 @@
   "team.coordination.syncCreate": "Create sync group",
   "team.coordination.openTeamHub": "Open Everyone",
   "team.coordination.needTwoDepartments": "Create at least two departments to configure links or cross-department sync groups.",
-  "team.coordination.saved": "Coordination settings saved"
+  "team.coordination.saved": "Coordination settings saved",
+  "email.chooseProvider": "Choose a mail provider",
+  "email.searchProvider": "Search providers",
+  "email.providerNone": "No provider matches",
+  "email.providerRegion.china": "China",
+  "email.providerRegion.europe": "Europe",
+  "email.providerRegion.us": "United States",
+  "email.providerRegion.other": "Elsewhere",
+  "email.providerNoteAppPassword": "App password",
+  "email.providerNoteBridge": "Bridge"
 }

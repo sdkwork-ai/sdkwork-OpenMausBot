@@ -4513,5 +4513,14 @@
   "settings.teammateSkills.ask": "Спершу запитати",
   "settings.teammateSkills.no": "Ні",
   "settings.teammateSkills.error": "Не вдалося зберегти налаштування. Спробуйте ще раз.",
-  "pair.backTo": "Повернутися: {place}"
+  "pair.backTo": "Повернутися: {place}",
+  "email.chooseProvider": "Choose a mail provider",
+  "email.searchProvider": "Search providers",
+  "email.providerNone": "No provider matches",
+  "email.providerRegion.china": "China",
+  "email.providerRegion.europe": "Europe",
+  "email.providerRegion.us": "United States",
+  "email.providerRegion.other": "Elsewhere",
+  "email.providerNoteAppPassword": "App password",
+  "email.providerNoteBridge": "Bridge"
 }

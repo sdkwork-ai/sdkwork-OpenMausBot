@@ -4097,5 +4097,14 @@
   "settings.teammateSkills.ask": "पहले मुझसे पूछें",
   "settings.teammateSkills.no": "नहीं",
   "settings.teammateSkills.error": "यह सेटिंग सहेजी नहीं जा सकी। कृपया फिर से कोशिश करें।",
-  "pair.backTo": "{place} पर वापस जाएँ"
+  "pair.backTo": "{place} पर वापस जाएँ",
+  "email.chooseProvider": "Choose a mail provider",
+  "email.searchProvider": "Search providers",
+  "email.providerNone": "No provider matches",
+  "email.providerRegion.china": "China",
+  "email.providerRegion.europe": "Europe",
+  "email.providerRegion.us": "United States",
+  "email.providerRegion.other": "Elsewhere",
+  "email.providerNoteAppPassword": "App password",
+  "email.providerNoteBridge": "Bridge"
 }

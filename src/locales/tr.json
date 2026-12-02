@@ -6328,5 +6328,14 @@
   "botIdentity.ai.keyNeeded": "Görsel oluşturmak için bir görsel API anahtarı gerekir. Antigravity veya Gemini gibi yapay zekâ abonelikleri burada görsel oluşturamaz.",
   "botIdentity.ai.getGeminiKey": "Gemini API anahtarı al",
   "publishedApps.access.owner": "Yalnızca sen",
-  "pair.backTo": "Geri dön: {place}"
+  "pair.backTo": "Geri dön: {place}",
+  "email.chooseProvider": "Choose a mail provider",
+  "email.searchProvider": "Search providers",
+  "email.providerNone": "No provider matches",
+  "email.providerRegion.china": "China",
+  "email.providerRegion.europe": "Europe",
+  "email.providerRegion.us": "United States",
+  "email.providerRegion.other": "Elsewhere",
+  "email.providerNoteAppPassword": "App password",
+  "email.providerNoteBridge": "Bridge"
 }

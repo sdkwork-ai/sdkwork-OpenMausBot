@@ -3,8 +3,10 @@ import { Check, Loader2, Mail, MoreHorizontal, Plus } from "lucide-react";
 
 import { api } from "@/state/store";
 import { t } from "@/lib/i18n";
+import { EMAIL_PROVIDER_PRESETS, EMAIL_PROVIDER_REGIONS, serverFieldsFor } from "@/lib/email-providers";
 import type { EmailConnectAnswer, EmailConnectRequest, EmailServerFields, EmailSignInHint, EmailStatus } from "../../shared/email";
 import { EMAIL_FIELD, EMAIL_LINK, EMAIL_PILL, EmailCheckLines, EmailMailbox, EmailSignInNote, OutgoingServerInputs } from "./EmailMailbox";
+import { MENU_HEADING, MENU_NOTE, MENU_ROW, MENU_SHEET, SIMPLE_MENU_META } from "./menu-recipe";
 import { SidebarPopoverMenu } from "./SidebarPopoverMenu";
 
 export function EmailIcon() {
@@ -34,6 +36,36 @@ export function EmailServerInputs({ value, onChange, className = EMAIL_FIELD }: 
 /** Why a connect didn't take: in one sentence, with the servers to type when none was found, or a provider's own way in. */
 export type EmailConnectRefusal = { error: string; needsServer?: boolean; signIn?: EmailSignInHint };
 
+/** Well-known providers as a searchable list; choosing one fills the server fields. */
+function ProviderPicker({ onPick }: { onPick: (preset: typeof EMAIL_PROVIDER_PRESETS[number]) => void }) {
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const matches = EMAIL_PROVIDER_PRESETS.filter((preset) =>
+    needle === "" || preset.name.toLowerCase().includes(needle) || preset.domains.some((domain) => domain.includes(needle)));
+  return (
+    <div className={`${MENU_SHEET} max-h-80 overflow-y-auto`} role="listbox" aria-label={t("email.chooseProvider")}>
+      <input type="search" autoComplete="off" spellCheck={false} aria-label={t("email.searchProvider")} placeholder={t("email.searchProvider")}
+        value={query} onChange={(event) => setQuery(event.target.value)} className={EMAIL_FIELD} />
+      {matches.length === 0 && <div className={MENU_NOTE}>{t("email.providerNone")}</div>}
+      {EMAIL_PROVIDER_REGIONS.map((region) => {
+        const rows = matches.filter((preset) => preset.region === region.id);
+        if (rows.length === 0) return null;
+        return (
+          <div key={region.id} className="flex flex-col">
+            <div className={MENU_HEADING}>{t(region.labelKey)}</div>
+            {rows.map((preset) => (
+              <button key={preset.id} type="button" role="option" aria-selected={false} className={MENU_ROW} onClick={() => onPick(preset)}>
+                <span className="min-w-0 flex-1 truncate">{preset.name}</span>
+                {preset.noteKey !== undefined && <span className={SIMPLE_MENU_META}>{t(preset.noteKey)}</span>}
+              </button>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Email and password, and Connect: the servers are found from the address. While it checks, "Reading" and "Sending"
  * tick as they pass; `reading` is the incoming server once it took the password. */
 export function EmailConnectForm({ initialAddress = "", submit, reading, fieldClassName = EMAIL_FIELD, submitClassName = EMAIL_PILL, submitStyle, footer }: {
@@ -52,6 +84,7 @@ export function EmailConnectForm({ initialAddress = "", submit, reading, fieldCl
   const [needsServer, setNeedsServer] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<EmailConnectRefusal | null>(null);
+  const [picking, setPicking] = useState(false);
 
   const connect = async () => {
     if (busy || !address.trim() || !password) return;
@@ -72,6 +105,20 @@ export function EmailConnectForm({ initialAddress = "", submit, reading, fieldCl
     <form data-email-form className="flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); void connect(); }}>
       <input type="email" autoComplete="off" spellCheck={false} dir="ltr" disabled={busy} aria-label={t("email.address")} placeholder={t("email.address")} value={address} onChange={(event) => setAddress(event.target.value)} className={fieldClassName} />
       <input type="password" autoComplete="new-password" spellCheck={false} dir="ltr" disabled={busy} aria-label={t("email.password")} placeholder={t("email.password")} value={password} onChange={(event) => setPassword(event.target.value)} className={fieldClassName} />
+      <div className="relative flex flex-col">
+        <button type="button" aria-expanded={picking} onClick={() => setPicking(!picking)} className={EMAIL_LINK}>
+          {t("email.chooseProvider")}
+        </button>
+        {picking && (
+          <div className="absolute left-0 right-0 top-full z-20 mt-1">
+            <ProviderPicker onPick={(preset) => {
+              setServer({ ...server, ...serverFieldsFor(preset) });
+              setNeedsServer(true);
+              setPicking(false);
+            }} />
+          </div>
+        )}
+      </div>
       {needsServer && <EmailServerInputs value={server} onChange={setServer} className={fieldClassName} />}
       {anyScreenConnecting && <EmailCheckLines reading={reading ? { state: "done", host: reading } : { state: "waiting" }} sending={{ state: "waiting" }} />}
       {refusal && (refusal.signIn ? <EmailSignInNote hint={refusal.signIn} /> : <p role="alert" className="text-[12px] text-danger">{refusal.error}</p>)}

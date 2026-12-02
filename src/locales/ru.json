@@ -7578,5 +7578,14 @@
   "botIdentity.ai.keyNeeded": "Для картинок нужен API-ключ для изображений. Подписки на ИИ, например Antigravity или Gemini, здесь их не создают.",
   "botIdentity.ai.getGeminiKey": "Получить API-ключ Gemini",
   "publishedApps.access.owner": "Только вы",
-  "pair.backTo": "Вернуться: {place}"
+  "pair.backTo": "Вернуться: {place}",
+  "email.chooseProvider": "Choose a mail provider",
+  "email.searchProvider": "Search providers",
+  "email.providerNone": "No provider matches",
+  "email.providerRegion.china": "China",
+  "email.providerRegion.europe": "Europe",
+  "email.providerRegion.us": "United States",
+  "email.providerRegion.other": "Elsewhere",
+  "email.providerNoteAppPassword": "App password",
+  "email.providerNoteBridge": "Bridge"
 }

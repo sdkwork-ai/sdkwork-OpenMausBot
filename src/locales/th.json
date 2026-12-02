@@ -12390,5 +12390,14 @@
   "server.github.card.clone": "{bot} clone {repo} ไม่ได้: ยังไม่ได้เชื่อมต่อ GitHub",
   "server.github.card.fetch": "{bot} fetch จาก {repo} ไม่ได้: ยังไม่ได้เชื่อมต่อ GitHub",
   "server.github.card.description": "เชื่อมต่อ GitHub เพื่อให้ {bot} push งานไปยังคลังของคุณได้",
-  "server.github.card.connectInApps": "เชื่อมต่อ GitHub จากการ์ดนี้ในแอปบนคอมพิวเตอร์ หรือในแอป"
+  "server.github.card.connectInApps": "เชื่อมต่อ GitHub จากการ์ดนี้ในแอปบนคอมพิวเตอร์ หรือในแอป",
+  "email.chooseProvider": "Choose a mail provider",
+  "email.searchProvider": "Search providers",
+  "email.providerNone": "No provider matches",
+  "email.providerRegion.china": "China",
+  "email.providerRegion.europe": "Europe",
+  "email.providerRegion.us": "United States",
+  "email.providerRegion.other": "Elsewhere",
+  "email.providerNoteAppPassword": "App password",
+  "email.providerNoteBridge": "Bridge"
 }

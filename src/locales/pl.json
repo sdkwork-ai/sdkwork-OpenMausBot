@@ -7524,5 +7524,14 @@
   "botIdentity.ai.keyNeeded": "Do tworzenia obrazów potrzebny jest klucz API do obrazów. Subskrypcje AI, takie jak Antigravity czy Gemini, nie mogą ich tu tworzyć.",
   "botIdentity.ai.getGeminiKey": "Uzyskaj klucz API Gemini",
   "publishedApps.access.owner": "Tylko ty",
-  "pair.backTo": "Wróć do: {place}"
+  "pair.backTo": "Wróć do: {place}",
+  "email.chooseProvider": "Choose a mail provider",
+  "email.searchProvider": "Search providers",
+  "email.providerNone": "No provider matches",
+  "email.providerRegion.china": "China",
+  "email.providerRegion.europe": "Europe",
+  "email.providerRegion.us": "United States",
+  "email.providerRegion.other": "Elsewhere",
+  "email.providerNoteAppPassword": "App password",
+  "email.providerNoteBridge": "Bridge"
 }
