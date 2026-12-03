@@ -12638,5 +12638,12 @@
   "email.providerRegion.us": "United States",
   "email.providerRegion.other": "Elsewhere",
   "email.providerNoteAppPassword": "App password",
-  "email.providerNoteBridge": "Bridge"
+  "email.providerNoteBridge": "Bridge",
+  "email.providerNoteClientAccess": "Client access",
+  "email.providerNoteModernAuth": "Modern auth",
+  "email.appPassword": "App password, not your sign-in password",
+  "email.clientPassword": "Password for mail clients",
+  "email.providerOpen": "Open settings",
+  "email.providerNoteClientAccessOpen": "{provider} refuses a mail client until client access is turned on in its mailbox settings.",
+  "email.providerNoteModernAuthOpen": "{provider} needs modern authentication: an app password usually reads mail, and a Microsoft 365 work account signs in through Outlook or the browser."
 }

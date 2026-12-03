@@ -4,7 +4,7 @@ import { Check, ChevronDown, Loader2, Mail, MoreHorizontal, Plus } from "lucide-
 import { api } from "@/state/store";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { EMAIL_PROVIDER_PRESETS, EMAIL_PROVIDER_REGIONS, serverFieldsFor, type EmailProviderPreset } from "@/lib/email-providers";
+import { EMAIL_PROVIDER_PRESETS, EMAIL_PROVIDER_REGIONS, emailProviderForDomain, serverFieldsFor, type EmailProviderPreset } from "@/lib/email-providers";
 import type { EmailConnectAnswer, EmailConnectRequest, EmailServerFields, EmailSignInHint, EmailStatus } from "../../shared/email";
 import { EMAIL_FIELD, EMAIL_LINK, EMAIL_PILL, EmailCheckLines, EmailMailbox, EmailSignInNote, OutgoingServerInputs } from "./EmailMailbox";
 import { MENU_HEADING, MENU_NOTE, MENU_ROW, MENU_SHEET, SIMPLE_MENU_META } from "./menu-recipe";
@@ -91,15 +91,31 @@ export function ProviderPicker({ query, onQuery, onPick }: {
   );
 }
 
-/** An address typed in full that names a provider already chosen fills in its username the way picking it does. */
-function withAddressUsername(server: EmailServerFields, preset: EmailProviderPreset | undefined, address: string): EmailServerFields {
-  if (preset?.username !== "address" || server.username?.trim()) return server;
+/** An address that names the provider chosen fills in the username it signs in with, the way picking it did: the whole
+ * address, or its part before the @. One the person typed themselves is never replaced. */
+function withAddressUsername(server: EmailServerFields, preset: EmailProviderPreset | null, address: string): EmailServerFields {
+  if (!preset?.username || server.username?.trim()) return server;
   const mailbox = address.trim();
-  return mailbox && preset.domains.includes(mailbox.split("@").at(-1)!.toLowerCase()) ? { ...server, username: mailbox } : server;
+  if (!mailbox.includes("@") || emailProviderForDomain(mailbox.split("@").at(-1)!)?.id !== preset.id) return server;
+  return { ...server, username: preset.username === "address" ? mailbox : mailbox.split("@")[0] };
+}
+
+/** The provider's own page for turning client access on, or making the password a mail client uses. */
+function SetupNote({ preset, className }: { preset: EmailProviderPreset; className: string }) {
+  if (!preset.noteKey) return null;
+  const line = preset.noteKey === "email.providerNoteAppPassword" ? t("email.needsAppPassword", { provider: preset.name })
+    : preset.setupUrl ? t(`${preset.noteKey}Open` as "email.providerNoteClientAccessOpen" | "email.providerNoteModernAuthOpen", { provider: preset.name })
+      : t("email.needsAppPassword", { provider: preset.name });
+  return (
+    <p className={className}>
+      {line}
+      {preset.setupUrl && <> <a href={preset.setupUrl} target="_blank" rel="noopener noreferrer" className={EMAIL_LINK}>{t("email.providerOpen")}</a></>}
+    </p>
+  );
 }
 
 /** Which provider the mailbox is on: a well-known one, with its servers filled in, or the person's own mail server. */
-function ProviderChoice({ chosen, picking, search, server, busy, onChosen, onPicking, onServer, onSearch, onPick }: {
+function ProviderChoice({ chosen, picking, search, server, busy, onChosen, onPicking, onSearch, onPick, onOwnServer }: {
   chosen: EmailProviderPreset | null;
   picking: boolean;
   /** What is typed in the picker's search while it is open. */
@@ -108,30 +124,31 @@ function ProviderChoice({ chosen, picking, search, server, busy, onChosen, onPic
   busy: boolean;
   onChosen: (preset: EmailProviderPreset | null) => void;
   onPicking: (next: boolean) => void;
-  onServer: (next: EmailServerFields) => void;
   onSearch: (next: string) => void;
   onPick: (preset: EmailProviderPreset) => void;
+  /** Opens the fields for the person's own mail server. */
+  onOwnServer: () => void;
 }) {
   const trigger = "flex h-7 w-full items-center gap-1.5 rounded-full border border-hairline/60 bg-inset px-3 text-[13px] leading-5 text-ink disabled:opacity-60 pointer-coarse:h-9";
   if (chosen) {
     return (
-      <div data-email-provider-chosen={chosen.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-ink/[0.07] px-3 text-[13px] leading-5 text-ink">
-          <Check size={13} strokeWidth={2.5} className="text-success" aria-hidden="true" />{chosen.name}
+      <div data-email-provider-chosen={chosen.id} className="flex flex-nowrap items-center gap-x-3">
+        <span className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-ink/[0.07] px-3 text-[13px] leading-5 text-ink">
+          <Check size={13} strokeWidth={2.5} className="shrink-0 text-success" aria-hidden="true" /><span className="truncate">{chosen.name}</span>
         </span>
-        <button type="button" disabled={busy} aria-expanded={false} onClick={() => { onChosen(null); onSearch(""); onPicking(true); }} className={EMAIL_LINK}>{t("email.changeProvider")}</button>
+        <button type="button" disabled={busy} aria-expanded={false} onClick={() => { onChosen(null); onSearch(""); onPicking(true); }} className="shrink-0 self-center whitespace-nowrap text-[12px] text-ink-secondary underline underline-offset-2 hover:text-ink">{t("email.changeProvider")}</button>
       </div>
     );
   }
   if (!picking) {
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <button type="button" disabled={busy} aria-expanded={false} onClick={() => onPicking(true)}
-          className={cn(trigger, "justify-between text-start text-ink-secondary hover:text-ink")}>
+          className={cn(trigger, "shrink-0 justify-between text-start text-ink-secondary hover:text-ink")}>
           <span className="min-w-0 truncate">{t("email.chooseProvider")}</span>
           <ChevronDown size={14} aria-hidden="true" className="shrink-0" />
         </button>
-        {!server.imapHost?.trim() && <button type="button" disabled={busy} onClick={() => onServer({ ...server, imapPort: server.imapPort ?? 993 })} className={EMAIL_LINK}>{t("email.typeServer")}</button>}
+        {!server.imapHost?.trim() && <button type="button" disabled={busy} onClick={onOwnServer} className={cn(EMAIL_LINK, "self-center")}>{t("email.typeServer")}</button>}
       </div>
     );
   }
@@ -158,6 +175,8 @@ export function EmailConnectForm({ initialAddress = "", submit, reading, fieldCl
   const [password, setPassword] = useState("");
   const [server, setServer] = useState<EmailServerFields>({});
   const [chosen, setChosen] = useState<EmailProviderPreset | null>(null);
+  /** What the password field asks for: the provider's app password, its password for mail clients, or the mailbox's own. */
+  const [passwordKind, setPasswordKind] = useState<"app-password" | "client-password" | undefined>(undefined);
   const [needsServer, setNeedsServer] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<EmailConnectRefusal | null>(null);
@@ -166,15 +185,27 @@ export function EmailConnectForm({ initialAddress = "", submit, reading, fieldCl
 
   const pick = (preset: EmailProviderPreset) => {
     setChosen(preset);
-    setServer((current) => ({ ...current, ...serverFieldsFor(preset, address) }));
+    const { passwordKind: kind, ...fields } = serverFieldsFor(preset, address);
+    setPasswordKind(kind);
+    setServer((current) => ({ ...current, ...fields }));
     setSearch("");
     setNeedsServer(true);
     setPicking(false);
   };
 
   const type = (next: string) => {
+    const named = emailProviderForDomain(next.trim().split("@").at(-1) ?? "");
+    if (!chosen && named) {
+      setChosen(named);
+      setNeedsServer(true);
+    }
     setAddress(next);
-    setServer((current) => withAddressUsername(current, chosen ?? undefined, next));
+    const found = named && (!chosen || chosen.id === named.id) ? serverFieldsFor(named, next) : null;
+    if (found) setPasswordKind(found.passwordKind);
+    setServer((current) => {
+      const { passwordKind: _kind, ...fields } = found ?? {};
+      return withAddressUsername({ ...current, ...fields }, named ?? chosen, next);
+    });
   };
 
   const connect = async () => {
@@ -195,11 +226,11 @@ export function EmailConnectForm({ initialAddress = "", submit, reading, fieldCl
   return (
     <form data-email-form className="flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); void connect(); }}>
       <ProviderChoice chosen={chosen} picking={picking} search={search} server={server} busy={busy}
-        onChosen={setChosen} onPicking={setPicking} onServer={setServer} onSearch={setSearch} onPick={pick} />
+        onChosen={setChosen} onPicking={setPicking} onSearch={setSearch} onPick={pick} onOwnServer={() => setNeedsServer(true)} />
       <input type="email" autoComplete="off" spellCheck={false} dir="ltr" disabled={busy} aria-label={t("email.address")} placeholder={t("email.address")} value={address} onChange={(event) => type(event.target.value)} className={fieldClassName} />
-      <input type="password" autoComplete="new-password" spellCheck={false} dir="ltr" disabled={busy} aria-label={t("email.password")} placeholder={t("email.password")} value={password} onChange={(event) => setPassword(event.target.value)} className={fieldClassName} />
+      <input type="password" autoComplete="new-password" spellCheck={false} dir="ltr" disabled={busy} aria-label={t("email.password")} placeholder={t(passwordKind === "app-password" ? "email.appPassword" : passwordKind === "client-password" ? "email.clientPassword" : "email.password")} value={password} onChange={(event) => setPassword(event.target.value)} className={fieldClassName} />
       {needsServer && <EmailServerInputs value={server} onChange={setServer} className={fieldClassName} />}
-      {chosen?.noteKey === "email.providerNoteAppPassword" && <p className="text-[12px] leading-[18px] text-ink-secondary">{t("email.needsAppPassword", { provider: chosen.name })}</p>}
+      {chosen && <SetupNote preset={chosen} className="text-[12px] leading-[18px] text-ink-secondary" />}
       {anyScreenConnecting && <EmailCheckLines reading={reading ? { state: "done", host: reading } : { state: "waiting" }} sending={{ state: "waiting" }} />}
       {refusal && (refusal.signIn ? <EmailSignInNote hint={refusal.signIn} /> : <p role="alert" className="text-[12px] text-danger">{refusal.error}</p>)}
       <div className="flex flex-wrap items-center gap-2">

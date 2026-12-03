@@ -19,6 +19,16 @@ function button(label: string): HTMLButtonElement | undefined {
   return [...container.querySelectorAll("button")].find((element) => element.textContent?.trim().startsWith(label));
 }
 
+/** Types into the address field the way a person does, one whole value at a time. */
+async function typeAddress(address: string): Promise<void> {
+  const field = container.querySelector<HTMLInputElement>('input[type="email"]')!;
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call(field, address);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
 beforeEach(async () => {
   setLocale("en");
   container = document.createElement("div");
@@ -72,6 +82,29 @@ describe("choosing a mail provider", () => {
     await act(async () => { change!.click(); });
     expect(container.querySelector('input[type="search"]')).not.toBeNull();
     expect(container.querySelector("[data-email-provider-chosen]")).toBeNull();
+  });
+
+  it("opens the fields for the person's own mail server, with nothing filled in", async () => {
+    await act(async () => { button("Enter the mail server yourself")!.click(); });
+    const fields = [...container.querySelectorAll<HTMLInputElement>("[data-email-server-fields] input")].map((input) => input.value);
+    expect(fields.length).toBeGreaterThan(0);
+    expect(fields.every((value) => value === "")).toBe(true);
+    expect(container.querySelector("[data-email-provider-chosen]")).toBeNull();
+  });
+
+  it("recognises the provider from the address alone, and fills its servers, username and password kind", async () => {
+    await typeAddress("me@outlook.com");
+    expect(container.querySelector("[data-email-provider-chosen]")?.getAttribute("data-email-provider-chosen")).toBe("outlook");
+    const fields = [...container.querySelectorAll<HTMLInputElement>("[data-email-server-fields] input")].map((input) => [input.getAttribute("aria-label"), input.value]);
+    expect(fields).toContainEqual(["Outgoing mail server (SMTP)", "smtp-mail.outlook.com"]);
+    expect(fields).toContainEqual(["User name, if it isn't your address", "me@outlook.com"]);
+    expect(container.querySelector('input[type="password"]')?.getAttribute("placeholder")).toBe("Mailbox password");
+  });
+
+  it("asks for an app password when the provider only accepts one", async () => {
+    await typeAddress("me@gmail.com");
+    expect(container.querySelector('input[type="password"]')?.getAttribute("placeholder")).toBe("App password, not your sign-in password");
+    expect(container.textContent).toContain("Gmail needs an app password here");
   });
 
   it("narrows the list as the search narrows", async () => {

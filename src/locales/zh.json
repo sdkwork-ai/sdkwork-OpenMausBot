@@ -12346,5 +12346,12 @@
   "email.providerRegion.us": "美国",
   "email.providerRegion.other": "其他地区",
   "email.providerNoteAppPassword": "需应用专用密码",
-  "email.providerNoteBridge": "需桥接程序"
+  "email.providerNoteBridge": "需桥接程序",
+  "email.providerNoteClientAccess": "需开启客户端访问",
+  "email.providerNoteModernAuth": "需新式身份验证",
+  "email.appPassword": "应用专用密码（不是登录密码）",
+  "email.clientPassword": "邮件客户端专用密码",
+  "email.providerOpen": "打开设置",
+  "email.providerNoteClientAccessOpen": "{provider} 需要先在邮箱设置里开启「邮件客户端访问」，否则会拒绝登录。",
+  "email.providerNoteModernAuthOpen": "{provider} 的邮箱需要新式身份验证：读信一般可用授权码，Microsoft 365 的企业邮箱请在 Outlook 或浏览器里登录授权。"
 }

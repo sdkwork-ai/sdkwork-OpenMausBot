@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMAIL_PROVIDER_PRESETS, EMAIL_PROVIDER_REGIONS, presetForAddress, serverFieldsFor } from "./email-providers";
+import { EMAIL_PROVIDER_PRESETS, EMAIL_PROVIDER_REGIONS, emailProviderForDomain, presetForAddress, serverFieldsFor } from "./email-providers";
 
 const HOST = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)+$/u;
 
@@ -16,7 +16,9 @@ describe("the mail provider presets", () => {
       for (const port of [preset.imapPort, preset.smtpPort]) {
         expect(Number.isInteger(port) && port >= 1 && port <= 65535).toBe(true);
       }
-      expect(preset.domains.length).toBeGreaterThan(0);
+      // Only a mail service without free addresses of its own (Microsoft 365, Proton behind the Bridge) has none.
+      const anyDomain = preset.domains.length > 0;
+      expect(anyDomain || ["ms365", "proton", "qqen"].includes(preset.id), `${preset.id} names the addresses it serves`).toBe(true);
     }
   });
 
@@ -61,5 +63,41 @@ describe("the mail provider presets", () => {
       expect(EMAIL_PROVIDER_PRESETS.find((preset) => preset.id === id)).toMatchObject({ imapHost, smtpHost, imapPort: 993, smtpPort: 465 });
     }
     expect(presetForAddress("me@petalmail.com")?.id).toBe("huawei");
+  });
+
+  it("offers the world's mail services, each on the servers it publishes", () => {
+    for (const [id, imapHost, imapPort, smtpHost, smtpPort, security] of [
+      ["gmail", "imap.gmail.com", 993, "smtp.gmail.com", 465, "tls"],
+      ["outlook", "outlook.office365.com", 993, "smtp-mail.outlook.com", 587, "starttls"],
+      ["ms365", "outlook.office365.com", 993, "smtp.office365.com", 587, "starttls"],
+      ["icloud", "imap.mail.me.com", 993, "smtp.mail.me.com", 587, "starttls"],
+      ["yahoo", "imap.mail.yahoo.com", 993, "smtp.mail.yahoo.com", 465, "tls"],
+      ["libero", "imapmail.libero.it", 993, "smtp.libero.it", 465, "tls"],
+      ["orange", "imap.orange.fr", 993, "smtp.orange.fr", 465, "tls"],
+      ["rambler", "imap.rambler.ru", 993, "smtp.rambler.ru", 465, "tls"],
+      ["mailru", "imap.mail.ru", 993, "smtp.mail.ru", 465, "tls"],
+    ] as const) {
+      expect(EMAIL_PROVIDER_PRESETS.find((preset) => preset.id === id), id).toMatchObject({ imapHost, imapPort, smtpHost, smtpPort, smtpSecurity: security });
+    }
+  });
+
+  it("knows a provider's other country domains by the family the address belongs to", () => {
+    expect(emailProviderForDomain("yahoo.com.tr")?.id).toBe("yahoo");
+    expect(emailProviderForDomain("orange")?.id).toBeUndefined();
+    expect(emailProviderForDomain("orange.es")?.id).toBe("orange");
+    expect(emailProviderForDomain("rambler.ru")?.id).toBe("rambler");
+    expect(emailProviderForDomain("example.test")).toBeUndefined();
+    expect(presetForAddress("me@outlook.com")?.id).toBe("outlook");
+    expect(presetForAddress("me@hotmail.com")?.id).toBe("outlook");
+  });
+
+  it("signs in with the name and the password the provider asks for", () => {
+    const icloud = EMAIL_PROVIDER_PRESETS.find((preset) => preset.id === "icloud")!;
+    expect(serverFieldsFor(icloud, "me@icloud.com").username, "iCloud's name is the part before the @").toBe("me");
+    expect(serverFieldsFor(icloud, "me@icloud.com").passwordKind).toBe("app-password");
+    const orange = EMAIL_PROVIDER_PRESETS.find((preset) => preset.id === "orange")!;
+    expect(serverFieldsFor(orange, "me@orange.fr").passwordKind, "Orange takes the mailbox password itself").toBeUndefined();
+    const tonline = EMAIL_PROVIDER_PRESETS.find((preset) => preset.id === "tonline")!;
+    expect(serverFieldsFor(tonline, "me@t-online.de").passwordKind).toBe("client-password");
   });
 });
