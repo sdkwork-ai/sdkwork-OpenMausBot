@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe("choosing a mail provider", () => {
-  it("fills the incoming and outgoing servers when a provider is picked", async () => {
+  it("fills the incoming and outgoing servers, their ports and the username when a provider is picked", async () => {
     const open = button("Choose a mail provider");
     expect(open).toBeDefined();
     await act(async () => { open!.click(); });
@@ -47,6 +47,31 @@ describe("choosing a mail provider", () => {
     expect(fields).toContain("993");
     expect(fields).toContain("smtp.qq.com");
     expect(fields).toContain("465");
+    expect(container.querySelector("[data-email-provider-chosen]")?.getAttribute("data-email-provider-chosen")).toBe("qq");
+    expect(container.textContent, "the servers are already filled in, so nothing is asked for").toContain("Change provider");
+  });
+
+  it("fills the username from the address once it is typed after the provider is picked", async () => {
+    await act(async () => { button("Choose a mail provider")!.click(); });
+    await act(async () => { button("网易 163 邮箱")!.click(); });
+    const address = container.querySelector<HTMLInputElement>('input[type="email"]')!;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(address, "me@163.com");
+      address.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const username = container.querySelector<HTMLInputElement>('input[aria-label="User name, if it isn\'t your address"]')!;
+    expect(username.value).toBe("me@163.com");
+  });
+
+  it("goes back to the list from Change provider, and drops what was typed there", async () => {
+    await act(async () => { button("Choose a mail provider")!.click(); });
+    await act(async () => { button("Gmail")!.click(); });
+    const change = [...container.querySelectorAll("button")].find((element) => element.textContent?.trim() === "Change provider");
+    expect(change).toBeDefined();
+    await act(async () => { change!.click(); });
+    expect(container.querySelector('input[type="search"]')).not.toBeNull();
+    expect(container.querySelector("[data-email-provider-chosen]")).toBeNull();
   });
 
   it("narrows the list as the search narrows", async () => {

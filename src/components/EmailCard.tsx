@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, Loader2, Mail, MoreHorizontal, Plus } from "lucide-react";
+import { useCallback, useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { Check, ChevronDown, Loader2, Mail, MoreHorizontal, Plus } from "lucide-react";
 
 import { api } from "@/state/store";
+import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { EMAIL_PROVIDER_PRESETS, EMAIL_PROVIDER_REGIONS, serverFieldsFor } from "@/lib/email-providers";
+import { EMAIL_PROVIDER_PRESETS, EMAIL_PROVIDER_REGIONS, serverFieldsFor, type EmailProviderPreset } from "@/lib/email-providers";
 import type { EmailConnectAnswer, EmailConnectRequest, EmailServerFields, EmailSignInHint, EmailStatus } from "../../shared/email";
 import { EMAIL_FIELD, EMAIL_LINK, EMAIL_PILL, EmailCheckLines, EmailMailbox, EmailSignInNote, OutgoingServerInputs } from "./EmailMailbox";
 import { MENU_HEADING, MENU_NOTE, MENU_ROW, MENU_SHEET, SIMPLE_MENU_META } from "./menu-recipe";
@@ -36,32 +37,107 @@ export function EmailServerInputs({ value, onChange, className = EMAIL_FIELD }: 
 /** Why a connect didn't take: in one sentence, with the servers to type when none was found, or a provider's own way in. */
 export type EmailConnectRefusal = { error: string; needsServer?: boolean; signIn?: EmailSignInHint };
 
-/** Well-known providers as a searchable list; choosing one fills the server fields. */
-function ProviderPicker({ onPick }: { onPick: (preset: typeof EMAIL_PROVIDER_PRESETS[number]) => void }) {
-  const [query, setQuery] = useState("");
+/** Well-known providers as a searchable list, by name or by the domain of an address; choosing one fills the server
+ * fields. */
+export function ProviderPicker({ query, onQuery, onPick }: {
+  query: string;
+  onQuery: (next: string) => void;
+  onPick: (preset: EmailProviderPreset) => void;
+}) {
+  const listId = useId();
+  const [active, setActive] = useState(0);
   const needle = query.trim().toLowerCase();
   const matches = EMAIL_PROVIDER_PRESETS.filter((preset) =>
     needle === "" || preset.name.toLowerCase().includes(needle) || preset.domains.some((domain) => domain.includes(needle)));
+  const current = Math.min(active, matches.length - 1);
+  const pick = (preset: EmailProviderPreset) => { onPick(preset); setActive(0); };
   return (
-    <div className={`${MENU_SHEET} max-h-80 overflow-y-auto`} role="listbox" aria-label={t("email.chooseProvider")}>
-      <input type="search" autoComplete="off" spellCheck={false} aria-label={t("email.searchProvider")} placeholder={t("email.searchProvider")}
-        value={query} onChange={(event) => setQuery(event.target.value)} className={EMAIL_FIELD} />
-      {matches.length === 0 && <div className={MENU_NOTE}>{t("email.providerNone")}</div>}
-      {EMAIL_PROVIDER_REGIONS.map((region) => {
-        const rows = matches.filter((preset) => preset.region === region.id);
-        if (rows.length === 0) return null;
-        return (
-          <div key={region.id} className="flex flex-col">
-            <div className={MENU_HEADING}>{t(region.labelKey)}</div>
-            {rows.map((preset) => (
-              <button key={preset.id} type="button" role="option" aria-selected={false} className={MENU_ROW} onClick={() => onPick(preset)}>
-                <span className="min-w-0 flex-1 truncate">{preset.name}</span>
-                {preset.noteKey !== undefined && <span className={SIMPLE_MENU_META}>{t(preset.noteKey)}</span>}
-              </button>
-            ))}
-          </div>
-        );
-      })}
+    <div className={`${MENU_SHEET} absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto`}>
+      <input type="search" autoComplete="off" spellCheck={false} autoFocus aria-label={t("email.searchProvider")} placeholder={t("email.searchProvider")}
+        role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list"
+        aria-activedescendant={matches.length ? `${listId}-${current}` : undefined}
+        value={query} onChange={(event) => { onQuery(event.target.value); setActive(0); }} className={EMAIL_FIELD}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") { event.preventDefault(); if (matches.length) setActive((current + 1) % matches.length); }
+          if (event.key === "ArrowUp") { event.preventDefault(); if (matches.length) setActive((current - 1 + matches.length) % matches.length); }
+          if (event.key === "Enter" && event.nativeEvent.isComposing === false && matches[current]) { event.preventDefault(); pick(matches[current]); }
+          if (event.key === "Escape" || event.key === "Tab") { event.preventDefault(); onQuery(""); }
+        }} />
+      {/** A popover surface scrolls as a whole: nested in it, the list's own scroll would never take the overflow. */}
+      <div id={listId} role="listbox" aria-label={t("email.chooseProvider")} className="flex shrink-0 flex-col">
+        {matches.length === 0 && <div className={MENU_NOTE}>{t("email.providerNone")}</div>}
+        {EMAIL_PROVIDER_REGIONS.map((region) => {
+          const rows = matches.filter((preset) => preset.region === region.id);
+          if (rows.length === 0) return null;
+          return (
+            <div key={region.id} className="flex shrink-0 flex-col">
+              <div className={MENU_HEADING}>{t(region.labelKey)}</div>
+              {rows.map((preset) => {
+                const index = matches.indexOf(preset);
+                return (
+                  <button key={preset.id} id={`${listId}-${index}`} type="button" role="option" aria-selected={index === current}
+                    data-email-provider={preset.id} className={cn(MENU_ROW, index === current && "bg-ink/[0.06]")}
+                    onClick={() => pick(preset)} onMouseEnter={() => setActive(index)}>
+                    <span className="min-w-0 flex-1 truncate">{preset.name}</span>
+                    {preset.noteKey !== undefined && <span className={SIMPLE_MENU_META}>{t(preset.noteKey)}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** An address typed in full that names a provider already chosen fills in its username the way picking it does. */
+function withAddressUsername(server: EmailServerFields, preset: EmailProviderPreset | undefined, address: string): EmailServerFields {
+  if (preset?.username !== "address" || server.username?.trim()) return server;
+  const mailbox = address.trim();
+  return mailbox && preset.domains.includes(mailbox.split("@").at(-1)!.toLowerCase()) ? { ...server, username: mailbox } : server;
+}
+
+/** Which provider the mailbox is on: a well-known one, with its servers filled in, or the person's own mail server. */
+function ProviderChoice({ chosen, picking, search, server, busy, onChosen, onPicking, onServer, onSearch, onPick }: {
+  chosen: EmailProviderPreset | null;
+  picking: boolean;
+  /** What is typed in the picker's search while it is open. */
+  search: string;
+  server: EmailServerFields;
+  busy: boolean;
+  onChosen: (preset: EmailProviderPreset | null) => void;
+  onPicking: (next: boolean) => void;
+  onServer: (next: EmailServerFields) => void;
+  onSearch: (next: string) => void;
+  onPick: (preset: EmailProviderPreset) => void;
+}) {
+  const trigger = "flex h-7 w-full items-center gap-1.5 rounded-full border border-hairline/60 bg-inset px-3 text-[13px] leading-5 text-ink disabled:opacity-60 pointer-coarse:h-9";
+  if (chosen) {
+    return (
+      <div data-email-provider-chosen={chosen.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-ink/[0.07] px-3 text-[13px] leading-5 text-ink">
+          <Check size={13} strokeWidth={2.5} className="text-success" aria-hidden="true" />{chosen.name}
+        </span>
+        <button type="button" disabled={busy} aria-expanded={false} onClick={() => { onChosen(null); onSearch(""); onPicking(true); }} className={EMAIL_LINK}>{t("email.changeProvider")}</button>
+      </div>
+    );
+  }
+  if (!picking) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <button type="button" disabled={busy} aria-expanded={false} onClick={() => onPicking(true)}
+          className={cn(trigger, "justify-between text-start text-ink-secondary hover:text-ink")}>
+          <span className="min-w-0 truncate">{t("email.chooseProvider")}</span>
+          <ChevronDown size={14} aria-hidden="true" className="shrink-0" />
+        </button>
+        {!server.imapHost?.trim() && <button type="button" disabled={busy} onClick={() => onServer({ ...server, imapPort: server.imapPort ?? 993 })} className={EMAIL_LINK}>{t("email.typeServer")}</button>}
+      </div>
+    );
+  }
+  return (
+    <div className="relative flex flex-col">
+      <ProviderPicker query={search} onQuery={onSearch} onPick={onPick} />
     </div>
   );
 }
@@ -81,10 +157,25 @@ export function EmailConnectForm({ initialAddress = "", submit, reading, fieldCl
   const [address, setAddress] = useState(initialAddress);
   const [password, setPassword] = useState("");
   const [server, setServer] = useState<EmailServerFields>({});
+  const [chosen, setChosen] = useState<EmailProviderPreset | null>(null);
   const [needsServer, setNeedsServer] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<EmailConnectRefusal | null>(null);
   const [picking, setPicking] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const pick = (preset: EmailProviderPreset) => {
+    setChosen(preset);
+    setServer((current) => ({ ...current, ...serverFieldsFor(preset, address) }));
+    setSearch("");
+    setNeedsServer(true);
+    setPicking(false);
+  };
+
+  const type = (next: string) => {
+    setAddress(next);
+    setServer((current) => withAddressUsername(current, chosen ?? undefined, next));
+  };
 
   const connect = async () => {
     if (busy || !address.trim() || !password) return;
@@ -103,30 +194,18 @@ export function EmailConnectForm({ initialAddress = "", submit, reading, fieldCl
   const anyScreenConnecting = busy || Boolean(reading);
   return (
     <form data-email-form className="flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); void connect(); }}>
-      <input type="email" autoComplete="off" spellCheck={false} dir="ltr" disabled={busy} aria-label={t("email.address")} placeholder={t("email.address")} value={address} onChange={(event) => setAddress(event.target.value)} className={fieldClassName} />
+      <ProviderChoice chosen={chosen} picking={picking} search={search} server={server} busy={busy}
+        onChosen={setChosen} onPicking={setPicking} onServer={setServer} onSearch={setSearch} onPick={pick} />
+      <input type="email" autoComplete="off" spellCheck={false} dir="ltr" disabled={busy} aria-label={t("email.address")} placeholder={t("email.address")} value={address} onChange={(event) => type(event.target.value)} className={fieldClassName} />
       <input type="password" autoComplete="new-password" spellCheck={false} dir="ltr" disabled={busy} aria-label={t("email.password")} placeholder={t("email.password")} value={password} onChange={(event) => setPassword(event.target.value)} className={fieldClassName} />
-      <div className="relative flex flex-col">
-        <button type="button" aria-expanded={picking} onClick={() => setPicking(!picking)} className={EMAIL_LINK}>
-          {t("email.chooseProvider")}
-        </button>
-        {picking && (
-          <div className="absolute left-0 right-0 top-full z-20 mt-1">
-            <ProviderPicker onPick={(preset) => {
-              setServer({ ...server, ...serverFieldsFor(preset) });
-              setNeedsServer(true);
-              setPicking(false);
-            }} />
-          </div>
-        )}
-      </div>
       {needsServer && <EmailServerInputs value={server} onChange={setServer} className={fieldClassName} />}
+      {chosen?.noteKey === "email.providerNoteAppPassword" && <p className="text-[12px] leading-[18px] text-ink-secondary">{t("email.needsAppPassword", { provider: chosen.name })}</p>}
       {anyScreenConnecting && <EmailCheckLines reading={reading ? { state: "done", host: reading } : { state: "waiting" }} sending={{ state: "waiting" }} />}
       {refusal && (refusal.signIn ? <EmailSignInNote hint={refusal.signIn} /> : <p role="alert" className="text-[12px] text-danger">{refusal.error}</p>)}
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={busy || !address.trim() || !password} className={submitClassName} style={submitStyle}>
           {busy ? <Loader2 size={14} className="animate-spin" /> : t("connectors.action.connect")}
         </button>
-        {!needsServer && !busy && <button type="button" onClick={() => setNeedsServer(true)} className={EMAIL_LINK}>{t("email.typeServer")}</button>}
       </div>
       {footer}
     </form>

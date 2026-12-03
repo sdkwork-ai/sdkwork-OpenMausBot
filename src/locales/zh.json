@@ -12340,6 +12340,7 @@
   "email.chooseProvider": "选择邮箱服务商",
   "email.searchProvider": "搜索服务商",
   "email.providerNone": "没有匹配的服务商",
+  "email.changeProvider": "更换服务商",
   "email.providerRegion.china": "中国",
   "email.providerRegion.europe": "欧洲",
   "email.providerRegion.us": "美国",

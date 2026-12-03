@@ -51,5 +51,15 @@ describe("the mail provider presets", () => {
     expect(serverFieldsFor(qq)).toEqual({
       imapHost: "imap.qq.com", imapPort: 993, smtpHost: "smtp.qq.com", smtpPort: 465, smtpSecurity: "tls",
     });
+    expect(serverFieldsFor(qq, " someone@qq.com ").username).toBe("someone@qq.com");
+    expect(serverFieldsFor(qq, "").username, "no address yet, so nothing to fill in").toBeUndefined();
+    expect(serverFieldsFor(qq, "someone@example.test").username, "another domain's mailbox is not this provider's name").toBeUndefined();
+  });
+
+  it("offers the well-known mailboxes people in China use, each on its published servers", () => {
+    for (const [id, imapHost, smtpHost] of [["huawei", "imap.huawei.com", "smtp.huawei.com"], ["qiye163", "imap.qiye.163.com", "smtp.qiye.163.com"], ["exmail", "imap.exmail.qq.com", "smtp.exmail.qq.com"]]) {
+      expect(EMAIL_PROVIDER_PRESETS.find((preset) => preset.id === id)).toMatchObject({ imapHost, smtpHost, imapPort: 993, smtpPort: 465 });
+    }
+    expect(presetForAddress("me@petalmail.com")?.id).toBe("huawei");
   });
 });

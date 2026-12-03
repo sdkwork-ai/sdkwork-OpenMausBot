@@ -34,23 +34,27 @@ const TLS = 993, SUBMISSION_STARTTLS = 587, SMTPS = 465;
 export const EMAIL_PROVIDER_PRESETS: readonly EmailProviderPreset[] = [
   // China
   { id: "qq", name: "QQ 邮箱 / Foxmail", region: "china", domains: ["qq.com", "foxmail.com", "vip.qq.com"],
-    imapHost: "imap.qq.com", imapPort: TLS, smtpHost: "smtp.qq.com", smtpPort: SMTPS, smtpSecurity: "tls", noteKey: "email.providerNoteAppPassword" },
+    imapHost: "imap.qq.com", imapPort: TLS, smtpHost: "smtp.qq.com", smtpPort: SMTPS, smtpSecurity: "tls", username: "address", noteKey: "email.providerNoteAppPassword" },
+  { id: "huawei", name: "华为邮箱", region: "china", domains: ["huawei.com", "petalmail.com"],
+    imapHost: "imap.huawei.com", imapPort: TLS, smtpHost: "smtp.huawei.com", smtpPort: SMTPS, smtpSecurity: "tls", username: "address" },
   { id: "exmail", name: "腾讯企业邮", region: "china", domains: ["exmail.qq.com"],
-    imapHost: "imap.exmail.qq.com", imapPort: TLS, smtpHost: "smtp.exmail.qq.com", smtpPort: SMTPS, smtpSecurity: "tls" },
+    imapHost: "imap.exmail.qq.com", imapPort: TLS, smtpHost: "smtp.exmail.qq.com", smtpPort: SMTPS, smtpSecurity: "tls", username: "address" },
   { id: "163", name: "网易 163 邮箱", region: "china", domains: ["163.com"],
-    imapHost: "imap.163.com", imapPort: TLS, smtpHost: "smtp.163.com", smtpPort: SMTPS, smtpSecurity: "tls", noteKey: "email.providerNoteAppPassword" },
+    imapHost: "imap.163.com", imapPort: TLS, smtpHost: "smtp.163.com", smtpPort: SMTPS, smtpSecurity: "tls", username: "address", noteKey: "email.providerNoteAppPassword" },
   { id: "126", name: "网易 126 邮箱", region: "china", domains: ["126.com"],
-    imapHost: "imap.126.com", imapPort: TLS, smtpHost: "smtp.126.com", smtpPort: SMTPS, smtpSecurity: "tls", noteKey: "email.providerNoteAppPassword" },
+    imapHost: "imap.126.com", imapPort: TLS, smtpHost: "smtp.126.com", smtpPort: SMTPS, smtpSecurity: "tls", username: "address", noteKey: "email.providerNoteAppPassword" },
   { id: "yeah", name: "网易 yeah.net", region: "china", domains: ["yeah.net"],
-    imapHost: "imap.yeah.net", imapPort: TLS, smtpHost: "smtp.yeah.net", smtpPort: SMTPS, smtpSecurity: "tls", noteKey: "email.providerNoteAppPassword" },
+    imapHost: "imap.yeah.net", imapPort: TLS, smtpHost: "smtp.yeah.net", smtpPort: SMTPS, smtpSecurity: "tls", username: "address", noteKey: "email.providerNoteAppPassword" },
+  { id: "qiye163", name: "网易免费企业邮", region: "china", domains: ["qiye.163.com"],
+    imapHost: "imap.qiye.163.com", imapPort: TLS, smtpHost: "smtp.qiye.163.com", smtpPort: SMTPS, smtpSecurity: "tls", username: "address" },
   { id: "aliyun", name: "阿里邮箱", region: "china", domains: ["aliyun.com", "aliyun.cn"],
-    imapHost: "imap.aliyun.com", imapPort: TLS, smtpHost: "smtp.aliyun.com", smtpPort: SMTPS, smtpSecurity: "tls" },
+    imapHost: "imap.aliyun.com", imapPort: TLS, smtpHost: "smtp.aliyun.com", smtpPort: SMTPS, smtpSecurity: "tls", username: "address" },
   { id: "sina", name: "新浪邮箱", region: "china", domains: ["sina.com", "sina.cn", "vip.sina.com"],
-    imapHost: "imap.sina.com", imapPort: TLS, smtpHost: "smtp.sina.com", smtpPort: SMTPS, smtpSecurity: "tls" },
+    imapHost: "imap.sina.com", imapPort: TLS, smtpHost: "smtp.sina.com", smtpPort: SMTPS, smtpSecurity: "tls", username: "address" },
   { id: "139", name: "中国移动 139 邮箱", region: "china", domains: ["139.com"],
-    imapHost: "imap.139.com", imapPort: TLS, smtpHost: "smtp.139.com", smtpPort: SMTPS, smtpSecurity: "tls" },
+    imapHost: "imap.139.com", imapPort: TLS, smtpHost: "smtp.139.com", smtpPort: SMTPS, smtpSecurity: "tls", username: "address" },
   { id: "189", name: "中国电信 189 邮箱", region: "china", domains: ["189.cn"],
-    imapHost: "imap.189.cn", imapPort: TLS, smtpHost: "smtp.189.cn", smtpPort: SMTPS, smtpSecurity: "tls" },
+    imapHost: "imap.189.cn", imapPort: TLS, smtpHost: "smtp.189.cn", smtpPort: SMTPS, smtpSecurity: "tls", username: "address" },
   // Europe
   { id: "gmx", name: "GMX", region: "europe", domains: ["gmx.de", "gmx.net", "gmx.com"],
     imapHost: "imap.gmx.net", imapPort: TLS, smtpHost: "mail.gmx.net", smtpPort: SUBMISSION_STARTTLS, smtpSecurity: "starttls" },
@@ -120,20 +124,25 @@ export function presetForAddress(address: string): EmailProviderPreset | undefin
 /**
  * The server fields one preset fills in.
  * @param preset - the chosen provider.
+ * @param address - the mailbox address, which a provider that signs in with it fills in as the username.
  * @returns the fields the connect form carries.
  */
-export function serverFieldsFor(preset: EmailProviderPreset): {
+export function serverFieldsFor(preset: EmailProviderPreset, address = ""): {
   imapHost: string;
   imapPort: number;
   smtpHost: string;
   smtpPort: number;
   smtpSecurity: EmailSecurity;
+  username?: string;
 } {
+  const mailbox = address.trim();
+  const ours = preset.domains.includes(mailbox.split("@")[1]?.toLowerCase() ?? "");
   return {
     imapHost: preset.imapHost,
     imapPort: preset.imapPort,
     smtpHost: preset.smtpHost,
     smtpPort: preset.smtpPort,
     smtpSecurity: preset.smtpSecurity,
+    ...(preset.username === "address" && mailbox && ours ? { username: mailbox } : {}),
   };
 }

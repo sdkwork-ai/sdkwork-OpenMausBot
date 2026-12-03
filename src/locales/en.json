@@ -12631,6 +12631,7 @@
   "team.coordination.saved": "Coordination settings saved",
   "email.chooseProvider": "Choose a mail provider",
   "email.searchProvider": "Search providers",
+  "email.changeProvider": "Change provider",
   "email.providerNone": "No provider matches",
   "email.providerRegion.china": "China",
   "email.providerRegion.europe": "Europe",

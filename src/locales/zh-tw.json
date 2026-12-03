@@ -12453,6 +12453,7 @@
   "publishedApps.access.owner": "僅限你自己",
   "email.chooseProvider": "Choose a mail provider",
   "email.searchProvider": "Search providers",
+  "email.changeProvider": "Change provider",
   "email.providerNone": "No provider matches",
   "email.providerRegion.china": "China",
   "email.providerRegion.europe": "Europe",
