@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { builtInBrowserEnabled, parseSkillReviewSteps, roomMemoryCaptureEnabled, savedStepsEnabled, shareLearnedSkillsMode, sharedComputersEnabled, showToolCallsEnabled, skillAuthoringEnabled, skillReviewEnabled, skillReviewSteps, skillReviewUnavailableEngines, suggestedRepliesEnabled, usbPhoneTakeoverEnabled } from "./feature-flags";
+import { builtInBrowserEnabled, parseSkillReviewSteps, roomMemoryCaptureEnabled, savedStepsEnabled, shareLearnedSkillsMode, sharedComputersEnabled, showToolCallsEnabled, skillAuthoringEnabled, skillReviewEnabled, skillReviewSteps, skillReviewUnavailableEngines, sponsorOffersEnabled, suggestedRepliesEnabled, usbPhoneTakeoverEnabled } from "./feature-flags";
 
 describe("experimental feature flags", () => {
   it("keeps skill authoring on by default, before and after the config arrives", () => {
@@ -103,5 +103,13 @@ describe("saved steps flag", () => {
     expect(suggestedRepliesEnabled({ features: {} })).toBe(false);
     expect(suggestedRepliesEnabled({ features: { suggestedReplies: true } })).toBe(true);
     expect(suggestedRepliesEnabled({ features: { suggestedReplies: false } })).toBe(false);
+  });
+
+  it("offers a sponsor's card only where the place switched it on", () => {
+    expect(sponsorOffersEnabled(null)).toBe(false);
+    expect(sponsorOffersEnabled({ features: {} })).toBe(false);
+    expect(sponsorOffersEnabled({ features: { promotions: true } })).toBe(false);
+    expect(sponsorOffersEnabled({ features: { sponsors: true } })).toBe(true);
+    expect(sponsorOffersEnabled({ features: { sponsors: false } })).toBe(false);
   });
 });

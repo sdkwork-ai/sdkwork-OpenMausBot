@@ -59,6 +59,7 @@ text and extra work can increase token usage.
 | `agentsToolBridge` | Off, except eligible local-model turns | Lists a smaller tool catalog with `find_tool` and `use_tool`. | Tool lookup can add model calls; smaller initial context is not a guaranteed saving. See [Agents tool bridge](agents-tool-bridge.md) for eligibility and measurements. |
 | `savedSteps` | On | Allows saving and repeating computer tasks from their steps on a supported host. | Currently requires a Mac server. Enabling it does not add host support. |
 | `usbPhoneTakeover` | Off | Shows the server's USB Android phone live in the Screen panel and lets a person take it over from the bots. | Not offered on a Cloud home or a hosted workspace. The first use downloads the scrcpy server (734 KB) from GitHub. |
+| `sponsors` | Off | Shows sponsor cards — a `sponsor` card from the announcements file, and ModelGo's built-in offer — with the places ModelGo is offered: the corner card, the first run's row, its raised place in Settings and its Announcements entries. | Off in this build: no sponsor's offer appears. A provider it would advertise stays usable through its own key in Settings → API keys. |
 
 With `skillsLibrary` on, the every-bot skills a bot was taken off live in
 `<data>/skill-state/<bot id>/library-opt-out.json`. If that file is there but

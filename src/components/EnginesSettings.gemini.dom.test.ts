@@ -121,6 +121,8 @@ describe("Settings → AI → Providers: ModelGo sits in the main list, among it
   const provider = (instanceId: string, driverKind: string, snapshot: InstanceInfo["snapshot"] = { state: "unavailable", reason: "No API key" }) => ({
     instanceId, driverKind, displayName: instanceId === "modelgo" ? "ModelGo" : instanceId, access: "api", snapshot, models: { default: "model", options: [] },
   } as unknown as InstanceInfo);
+  // A place that switched the sponsor's offers on, as these tests exercise that row.
+  beforeEach(() => { fixture.state = { ...fixture.state, config: { features: { sponsors: true } } }; });
   const closed = async () => { await act(async () => { root.render(createElement(EnginesSettings, { simple: true, more: { id: "more", open: false, onToggle: () => {} } })); }); };
   const order = () => [...container.querySelectorAll("[data-simple-engine]")].map((row) => row.getAttribute("data-simple-engine"));
   const moreCount = () => [...container.querySelectorAll("button")].find((button) => button.textContent?.includes("More providers"))?.textContent;
@@ -171,6 +173,8 @@ describe("Settings → AI → Providers: ModelGo stands directly above Cursor, w
   } as unknown as InstanceInfo);
   const [grok, kimi, droid, cursor, vibe] = [agent("grok", "grokAgent"), agent("kimi", "kimiAgent"), agent("droid", "droidAgent", false), agent("cursor", "cursorAgent"), agent("mistralVibe", "mistralVibeAgent")];
   const fleet = [grok, kimi, droid, cursor, vibe, key("groq", "groq"), key("modelgo", "modelgo"), key("meta", "meta")];
+  // A place that switched the sponsor's offers on, as these tests exercise that row.
+  beforeEach(() => { fixture.state = { ...fixture.state, config: { features: { sponsors: true } } }; });
   const simple = async (open = false) => { await act(async () => { root.render(createElement(EnginesSettings, { simple: true, more: { id: "more", open, onToggle: () => {} } })); }); };
   const advanced = async () => { await act(async () => { root.render(createElement(EnginesSettings)); }); };
   const order = () => [...container.querySelectorAll("[data-simple-engine]")].map((row) => row.getAttribute("data-simple-engine"));

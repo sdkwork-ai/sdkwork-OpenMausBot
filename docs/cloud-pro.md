@@ -2475,7 +2475,9 @@ launch: What's new comes first, and the card waits for a later one.
    key** (where this person may save one) opens Settings at its key; either,
    Not now, its X or Escape end it for good. Not for someone with ModelGo set
    up, a Team Cloud's members, a branded build, an organization that refuses
-   ModelGo or with promotional messages off. What's new never counts it seen.
+   ModelGo, a place that has not set `features.sponsors` to `true` (off by
+   default, so no sponsor's card shows) or with promotional messages off.
+   What's new never counts it seen.
 6. **Star us on GitHub**, asked once.
 
 None of them shows over setup (the welcome flow, the tour, and on My Cloud its

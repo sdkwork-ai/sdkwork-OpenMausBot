@@ -24,7 +24,7 @@ import { togetherSlideShown, useTogetherNoticeDrawn, useTogetherNoticeDue } from
 import { SIMPLE_ONLY } from "@/lib/simple-only";
 import { useAdvancedBackDue, useNewLookDue } from "@/lib/new-look";
 import { useAdvancedMode } from "@/lib/interface-mode";
-import { promotionsEnabled } from "@/lib/feature-flags";
+import { promotionsEnabled, sponsorOffersEnabled } from "@/lib/feature-flags";
 import { useSimpleModePromptSeen } from "@/lib/simple-mode-prompt";
 import { reportWhatsNew, togetherSlideDue, WHATS_NEW_SOURCES, whatsNewAudience, whatsNewCarousel, whatsNewView, type WhatsNewAction, type WhatsNewSlide } from "@/lib/whats-new";
 import { cloudSignInDue, onboardingCloudOffered, welcomeFinishedThisLaunch, type WelcomeViewer } from "@/lib/onboarding";
@@ -288,7 +288,7 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
     facts: { nowMs: now(), version: appVersion(), platform: announcementPlatform(globalThis.navigator?.userAgent), surface, plan: announcementPlan(surface, view, team),
       people: existing ? "existing" : "new", locale: activeLocale(), conditions: { no_api_key, one_bot_only, no_routine } },
     seen: seenRecord, branded, admin: viewer?.canSave !== false,
-    sponsors: promotions && !providersRestricted(config?.managedPolicy) && sponsorsHere,
+    sponsors: promotions && sponsorOffersEnabled(config) && !providersRestricted(config?.managedPolicy) && sponsorsHere,
   });
   const announcement = picked && picked !== "wait" ? picked : null;
   // Teams: once for whom What's new has nothing, ahead of every other notice, on every page but a branded build's or an
@@ -308,7 +308,7 @@ export function AppNotices({ quiet = false, viewer = null, now = Date.now }: { q
   // before a first reply, during a live call or a move; it waits until this place's settings are read.
   const modelgoSeen = noticeSeen(record, MODELGO_CARD_NOTICE) || Boolean(desktopState?.seen.includes(MODELGO_CARD_NOTICE));
   const modelgoSetUp = Boolean(config?.modelgo?.configured) || modelgoEngineReady;
-  const modelgoHere = promotions && sponsorsHere && !modelgoSeen && !modelgoSetUp && modelgoOfferable(config?.managedPolicy);
+  const modelgoHere = promotions && sponsorsHere && !modelgoSeen && !modelgoSetUp && modelgoOfferable(config);
   const modelgoNow = !modelgoHere || moving || afterWelcome === true ? false
     : !config || !viewer || organization === null || (desktop && !desktopState) || afterWelcome === null || mausBotFirst || moving === null || liveCall ? null : true;
   // Never in the launch a welcome or MausBot's card took, before a first reply, over another dialog or a card asking the

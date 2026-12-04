@@ -34,7 +34,7 @@ analytics on, the app counts the card (see [Counting](#counting)).
 
 Older versions of the app know nothing of this file and never download it.
 
-In **Settings → Features**, turn off **Promotional messages** for a workspace to hide sponsored cards and built-in upgrade offers. Product news, tips, release notes and account notices remain available. Self-hosted workspaces can set `features.promotions` to `false` in `config.json`.
+In **Settings → Features**, turn off **Promotional messages** for a workspace to hide sponsored cards and built-in upgrade offers. Product news, tips, release notes and account notices remain available. Self-hosted workspaces can set `features.promotions` to `false` in `config.json`. A sponsor's card alone follows `features.sponsors`, which this build leaves off: see [feature-flags.md](feature-flags.md).
 
 ## Publishing a card
 
@@ -168,8 +168,9 @@ that use it.
 - **Never** in the launch whose welcome just finished, over MausBot's first-launch card, during a live call, or while a
   move to My Cloud is under way.
 - **Never on a branded build** (`brandStatus().source === "file"`), any kind, as the What's new popup.
-- **Sponsor cards** also skip a desktop whose organization's policy limits the AI providers (company models only, or a
-  list of allowed engines), and a Team Cloud's members who are not its owner or an admin
+- **Sponsor cards** also need `features.sponsors` set to `true` in the place's `config.json` (off by default, so this build
+  shows none), skip a desktop whose organization's policy limits the AI providers (company models only, or a list of
+  allowed engines), and skip a Team Cloud's members who are not its owner or an admin
   (`SPONSOR_CARDS_FOR_TEAM_MEMBERS` in `src/lib/announcements.ts`, off).
 - **Invalid is ignored.** A card that fails validation, has no `ends` or is past it is skipped; a file that fails as a
   whole is ignored and the last good copy kept. At most 20 cards and 64 KB are read.
@@ -241,7 +242,8 @@ the list newest first and moves `updatedAt` forward. Read the diff, then merge i
   pages, the bundled ones included, and the release notes with them. For a self-hosted server or an open-source build that should never show them. The
   desktop app's own server inherits the app's environment, so it holds there when the app is started with it set.
 - **No in-app switch governs these cards.** The app has no setting for promotional popups: the product-updates question is
-  about email, and the usage-analytics switch only stops the counting. A person closes a card with Not now or the X, and
+  about email, and the usage-analytics switch only stops the counting. A sponsor's card is the exception, and only in
+  `config.json` (`features.sponsors`); Settings has no row for it. A person closes a card with Not now or the X, and
   never sees that card again.
 
 ## Counting
@@ -262,9 +264,10 @@ The sponsor's offer (`MODELGO_OFFER_NOTICE`, `modelgo-offer-2026-11`) was What's
 and closing What's new counts it seen; `whats-new-2026-11c` has no sponsor slide, and the offer stays listed in
 Announcements under that id. The card is back on its own as `MODELGO_CARD_NOTICE` (`modelgo-offer-2026-12`), a built-in
 corner card in the notice queue rather than a feed card: a new id, so everyone sees it once more, and nothing else (What's
-new included) counts it seen. Only its own buttons, its X or Escape do. It shows where `modelgoOfferable` allows it, to
-whoever may choose a place's providers (on a Team Cloud, its Owner and Admins, each in their own record), with promotional
-messages on, and never once ModelGo is set up (a saved key or a ready ModelGo provider). Moving it into the feed later
+new included) counts it seen. Only its own buttons, its X or Escape do. It shows where `modelgoOfferable` allows it — a
+place that set `features.sponsors` to `true` in its `config.json` (off by default, so this build shows no sponsor's card) —
+to whoever may choose a place's providers (on a Team Cloud, its Owner and Admins, each in their own record), with
+promotional messages on, and never once ModelGo is set up (a saved key or a ready ModelGo provider). Moving it into the feed later
 means a `sponsor` card with the same words, its mark and `MODELGO_URL` as its `open_url`, in a release whose app treats
 `modelgo-offer-2026-12` as that card's seen id.
 

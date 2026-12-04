@@ -1525,6 +1525,14 @@ describe("cards from the announcements file", () => {
 
   describe("a sponsor's card", () => {
     const sponsor = (id: string) => card(id, { kind: "sponsor", label: "Sponsor" });
+    // A place that switched the sponsor's offers on, as these tests exercise a card from the feed.
+    beforeEach(() => { f.state.config.features = { sponsors: true }; });
+
+    it("never while sponsor offers are off, the place's default", async () => {
+      f.state.config.features = undefined;
+      feed = [sponsor("sponsor-one")];
+      expect(await launch()).toBe("");
+    });
 
     it("one a week: a second sponsor waits while a product card may show", async () => {
       feed = [sponsor("sponsor-one"), sponsor("sponsor-two"), card("product-news")];
@@ -1948,7 +1956,17 @@ describe("ModelGo's sponsor card, once more on its own", () => {
     expect(await launch(), "a reload").not.toContain(TITLE);
     expect(await relaunch(), "a later launch").not.toContain(TITLE);
   };
-  beforeEach(due);
+  // A place that switched the sponsor's offers on, as these tests exercise that card.
+  beforeEach(() => { due(); f.state.config.features = { sponsors: true }; });
+
+  it("stays off by default: no card, and nothing counted seen, until the place switches sponsor offers on", async () => {
+    f.state.config.features = undefined;
+    expect(await launch(), "no switch: no card").not.toContain(TITLE);
+    expect(storage.get(MODELGO_CARD_NOTICE)).toBeUndefined(); expect(hints()).not.toContain(MODELGO_CARD_NOTICE);
+    expect(events()).toEqual([]);
+    f.state.config.features = { sponsors: true };
+    expect(await relaunch()).toContain(TITLE);
+  });
 
   it("shows once under its new id to someone who closed the first card and every What's new: the mark, the line, Sponsor, Get a key, Add key, Not now and close", async () => {
     for (const id of [MODELGO_OFFER_NOTICE, WHATS_NEW_NOTICE, PREVIOUS_WHATS_NEW_NOTICE, EARLIER_WHATS_NEW_NOTICE]) storage.set(id, "1");
@@ -2027,9 +2045,9 @@ describe("ModelGo's sponsor card, once more on its own", () => {
     f.state.config.managedPolicy = { organizationName: "Acme", companyModelsOnly: true, allowedEngines: "all" };
     expect(await relaunch(), "company models only").not.toContain(TITLE);
     delete f.state.config.managedPolicy;
-    f.state.config.features = { promotions: false };
+    f.state.config.features = { sponsors: true, promotions: false };
     expect(await relaunch(), "promotional messages off").not.toContain(TITLE);
-    delete f.state.config.features;
+    f.state.config.features = { sponsors: true };
     expect(await relaunch()).toContain(TITLE);
     expect(storage.get(MODELGO_CARD_NOTICE), "none of those counted it seen").toBeUndefined();
   });
@@ -2108,7 +2126,7 @@ describe("the MausBot Cloud popup, once after the update", () => {
   });
 
   it("quitting with it open never brings it back: a later launch has ModelGo, not the popup again", async () => {
-    storage.delete(MODELGO_CARD_NOTICE);
+    storage.delete(MODELGO_CARD_NOTICE); f.state.config.features = { sponsors: true };
     expect(await showsAfterQuiet(launch())).toContain(TITLE);
     expect(await relaunch().then(quiet), "the app quit with it open, then opened again").not.toContain(TITLE);
     expect(render()).toContain("ModelGo is now in MausBot");
@@ -2258,7 +2276,7 @@ describe("the MausBot Cloud popup, once after the update", () => {
 
   it("keeps ModelGo's sponsor card: the popup takes its launch and ModelGo shows on the next; someone it isn't for sees ModelGo as before", async () => {
     const MODELGO = "ModelGo is now in MausBot";
-    storage.delete(MODELGO_CARD_NOTICE);
+    storage.delete(MODELGO_CARD_NOTICE); f.state.config.features = { sponsors: true };
     const first = await showsAfterQuiet(launch());
     expect(first).toContain(TITLE); expect(first, "one notice a launch").not.toContain(MODELGO);
     press("Not now"); await flush();

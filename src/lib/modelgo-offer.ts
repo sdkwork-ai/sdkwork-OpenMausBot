@@ -1,5 +1,6 @@
 import { track } from "@/lib/analytics";
 import { brandStatus } from "@/lib/brand";
+import { sponsorOffersEnabled, type FeatureFlagConfig } from "@/lib/feature-flags";
 import type { ManagedPolicySummary } from "@/state/config-status";
 
 export type ModelgoOfferAction = "shown" | "get_key" | "add_key" | "not_now" | "close";
@@ -9,10 +10,17 @@ export function reportModelgoOffer(action: ModelgoOfferAction, place: ModelgoOff
   track("modelgo_offer", { action, place, ...(campaign ? { campaign } : {}) });
 }
 
-/** Everywhere but a branded build and a desktop whose organization refuses the provider. A Team Cloud's own rules are not that
- * organization's: its Owner and Admins still see the sponsor's card. */
-export function modelgoOfferable(policy: ManagedPolicySummary | null | undefined): boolean {
+/** What the sponsor's offer reads of a place: its switches and its organization's policy. */
+export interface SponsorOfferSettings extends FeatureFlagConfig {
+  managedPolicy?: ManagedPolicySummary | null;
+}
+
+/** Everywhere but a branded build, a place that has not switched sponsor offers on, and a desktop whose organization refuses
+ * the provider. A Team Cloud's own rules are not that organization's: its Owner and Admins still see the sponsor's card. */
+export function modelgoOfferable(config: SponsorOfferSettings | null | undefined): boolean {
+  if (!sponsorOffersEnabled(config)) return false;
   if (brandStatus().source === "file") return false;
+  const policy = config?.managedPolicy;
   if (!policy || policy.team) return true;
   return !policy.companyModelsOnly && (policy.allowedEngines === "all" || policy.allowedEngines.includes("modelgo"));
 }

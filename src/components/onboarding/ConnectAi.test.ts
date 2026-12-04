@@ -281,6 +281,13 @@ describe("the ModelGo option", () => {
   const option = () => host.querySelector("[data-modelgo-option]");
   const events = () => vi.mocked(track).mock.calls.filter(([name]) => name === "modelgo_offer").map(([, props]) => props);
   const provider = (ready = false) => engine("modelgo", "modelgo", "ModelGo (API)", ready);
+  // A place that switched the sponsor's offers on, as these tests exercise that row.
+  beforeEach(() => { f.config = { features: { sponsors: true } }; });
+
+  it("is not offered until the place switches sponsor offers on", async () => {
+    f.instances.push(provider());
+    f.config = {}; await show(); expect(option()).toBeNull();
+  });
 
   it("sits among the other ways, labelled a sponsor, and its link opens exactly the sponsor's address", async () => {
     f.instances.push(provider());
@@ -305,8 +312,8 @@ describe("the ModelGo option", () => {
 
   it("is not added on a white-label build, a desktop whose organization refuses it, or a hosted workspace; nor once connected", async () => {
     f.brand = "file"; await show(); expect(option()).toBeNull();
-    f.brand = "default"; f.config = { managedPolicy: { companyModelsOnly: false, allowedEngines: ["codex"] } }; await show(); expect(option()).toBeNull();
-    f.config = {}; await show({ hosted: true }); expect(option()).toBeNull();
+    f.brand = "default"; f.config = { features: { sponsors: true }, managedPolicy: { companyModelsOnly: false, allowedEngines: ["codex"] } }; await show(); expect(option()).toBeNull();
+    f.config = { features: { sponsors: true } }; await show({ hosted: true }); expect(option()).toBeNull();
     f.instances.push(provider(true)); await show(); expect(option()).toBeNull();
   });
 });
