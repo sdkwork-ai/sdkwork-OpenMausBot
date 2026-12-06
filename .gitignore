@@ -48,3 +48,17 @@ deploy/podman/.env.*
 
 # Local UI verification screenshots (never commit)
 .screenshots/
+
+# ---- auto-audited: local artifacts that must never be committed ----
+*.key
+*.pem
+*.pfx
+tmp/
+temp/
+*.tmp
+*.temp
+.cache/
+.turbo/
+.next/
+coverage/
+target/
