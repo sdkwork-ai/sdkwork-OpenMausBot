@@ -33,14 +33,11 @@ export async function openBlankTerminal(platform = process.platform, run = execF
     );
   }
   if (platform === "win32") {
-    // Launched directly from the windowless app, PowerShell gets piped stdio and no visible window;
-    // a hidden PowerShell hands the real one to Start-Process, which gets its own console.
-    return launch(
-      "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-Command", "Start-Process powershell.exe"],
-      { windowsHide: true },
-      run,
-    );
+    // A shell started straight from this windowless app inherits its piped stdin, reads that pipe as input and never
+    // draws a prompt. Windows Terminal opens the shell in its own tab on a pseudo console; `start` does the same with
+    // a console of its own where Windows Terminal is not installed.
+    if (await launch("wt.exe", ["new-tab", "powershell.exe"], { windowsHide: true }, run)) return true;
+    return launch("cmd.exe", ["/d", "/c", "start", "", "powershell.exe"], undefined, run);
   }
   if (platform === "linux") {
     for (const terminal of ["x-terminal-emulator", "gnome-terminal", "konsole", "xterm"]) {

@@ -32,17 +32,38 @@ describe("blank terminal launcher", () => {
     ]);
   });
 
-  it("opens a blank PowerShell window on Windows", async () => {
+  it("opens a PowerShell tab in Windows Terminal on Windows", async () => {
     const fake = launcher(["spawn"]);
     await expect(openBlankTerminal("win32", fake.run)).resolves.toBe(true);
-    // Not the launcher's own child: that child's stdio is piped to the app and never gets a window.
     expect(fake.calls).toEqual([
       {
-        executable: "powershell.exe",
-        args: ["-NoProfile", "-NonInteractive", "-Command", "Start-Process powershell.exe"],
+        executable: "wt.exe",
+        args: ["new-tab", "powershell.exe"],
         options: { windowsHide: true },
       },
     ]);
+  });
+
+  it("starts PowerShell through cmd when Windows Terminal is missing", async () => {
+    const fake = launcher(["throw", "spawn"]);
+    await expect(openBlankTerminal("win32", fake.run)).resolves.toBe(true);
+    expect(fake.calls).toEqual([
+      {
+        executable: "wt.exe",
+        args: ["new-tab", "powershell.exe"],
+        options: { windowsHide: true },
+      },
+      {
+        executable: "cmd.exe",
+        args: ["/d", "/c", "start", "", "powershell.exe"],
+        options: undefined,
+      },
+    ]);
+  });
+
+  it("returns false when neither Windows launcher starts", async () => {
+    const fake = launcher(["throw", "throw"]);
+    await expect(openBlankTerminal("win32", fake.run)).resolves.toBe(false);
   });
 
   it("tries the next Linux terminal after an asynchronous launch error", async () => {
