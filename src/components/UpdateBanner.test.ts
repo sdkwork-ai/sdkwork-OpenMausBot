@@ -53,6 +53,11 @@ describe("UpdateBanner", () => {
     expect(render({ status: "downloaded", version: "0.2.0" }, { location: { origin: OTHER }, ogb })).toBe("");
   });
 
+  it("shows nothing when this build ships with the app's updater disabled", () => {
+    expect(render({ status: "downloaded", version: "0.2.0", disabled: true })).toBe("");
+    expect(render({ status: "error", disabled: true })).toBe("");
+  });
+
   it.each([
     { status: "downloading", version: "0.2.0" },
     { status: "downloading", version: "0.2.0", percent: 40 },

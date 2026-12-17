@@ -20,6 +20,10 @@ it("offers no update entry on a page the desktop app doesn't answer, such as ano
   expect(entry(null)).toBeNull();
 });
 
+it("offers no update entry when this build ships with the app's updater disabled", () => {
+  expect(entry({ status: "idle", disabled: true })).toBeNull();
+});
+
 it("offers the restart once an update has downloaded by itself", () => {
   expect(entry({ status: "idle" })?.label).toBe("Check for updates");
   const ready = entry({ status: "downloaded", version: "0.2.0" });

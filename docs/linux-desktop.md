@@ -139,7 +139,11 @@ Linux image (fuse3 3.18, gtk3 3.24, mesa 26.2): the app opens to the welcome scr
 
 ### Updating
 
-The app checks for updates in the background and downloads them by itself. Nothing restarts until you click
+This fork ships with the app's own updater off: it never checks for updates, downloads or installs one, and opens no
+terminal to finish it. Install a new build through your package or store instead. The flows below describe the packaged
+upstream app; they do not run in this build.
+
+The upstream app checks for updates in the background and downloads them by itself. Nothing restarts until you click
 **Restart to update**.
 
 - **Debian package.** The click asks for your password once, in the system's own prompt, installs the update with

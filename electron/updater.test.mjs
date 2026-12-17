@@ -34,6 +34,7 @@ vi.mock("electron", () => ({
 vi.mock("node:module", () => ({
   createRequire: () => () => ({ autoUpdater: fixture.autoUpdater }),
 }));
+vi.mock("./app-updates.mjs", () => ({ APP_UPDATES_ENABLED: true }));
 
 function page(origin) {
   const mainFrame = { url: `${origin}/` };

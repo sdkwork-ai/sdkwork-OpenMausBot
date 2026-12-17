@@ -14,6 +14,7 @@ import {
 } from "./package-install-command.mjs";
 import { canInstallElevated, installPackageElevated } from "./elevated-install.mjs";
 import { releaseSingleInstanceLock } from "./single-instance.mjs";
+import { APP_UPDATES_ENABLED } from "./app-updates.mjs";
 import { openBlankTerminal } from "./terminal-launch.mjs";
 import { UPDATE_TEXT } from "./update-errors.mjs";
 import { createUpdaterCoordinator } from "./updater-coordinator.mjs";
@@ -144,6 +145,7 @@ function view() {
   return {
     ...state,
     automatic: automatic(),
+    ...(APP_UPDATES_ENABLED ? {} : { disabled: true }),
     ...(quiet && automatic() && state.status === "downloaded" ? { installsByItself: quiet.promises(state.version) } : {}),
     ...(launch?.updated ? { updated: launch.updated } : {}),
   };
@@ -306,7 +308,7 @@ function releaseBuild() {
  * `given`: desktop-prefs.mjs's record, which keeps the automatic-updates switch. */
 export function startUpdater(signals = null, given = null) {
   prefs = given;
-  if (!releaseBuild()) {
+  if (!APP_UPDATES_ENABLED || !releaseBuild()) {
     updaterCoordinator = null;
     setState({ status: "idle" });
     return;
@@ -353,6 +355,7 @@ export function startUpdater(signals = null, given = null) {
 }
 
 function setAutomatic(on) {
+  if (!APP_UPDATES_ENABLED) return;
   prefs?.setAutoUpdates(on);
   applyQuitInstall();
   setState({});

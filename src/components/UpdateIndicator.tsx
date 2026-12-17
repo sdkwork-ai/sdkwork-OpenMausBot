@@ -13,7 +13,7 @@ import { useAdvancedMode } from "@/lib/interface-mode";
 import { useDesktopCapabilities, windowFramed } from "./DesktopCapabilities";
 
 export function updateIndicatorShown(state: UpdaterState | null): boolean {
-  return Boolean(state && ["downloading", "preparing", "downloaded", "installing"].includes(state.status));
+  return Boolean(state && !state.disabled && ["downloading", "preparing", "downloaded", "installing"].includes(state.status));
 }
 
 export function updateIndicatorLabel(state: UpdaterState): string {

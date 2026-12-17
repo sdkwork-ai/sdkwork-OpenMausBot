@@ -48,6 +48,7 @@ export function UpdateBanner({ sidebarIndicator = false }: UpdateBannerProps) {
   const status = s?.status;
   useEffect(() => setPending(null), [status]);
 
+  if (s?.disabled) return null;
   if (s?.updated && ["idle", "checking", "downloading", "preparing"].includes(s.status)) {
     return <UpdatedLine version={s.updated} onSeen={() => void window.ogb?.updater?.seen?.().catch(() => {})} />;
   }

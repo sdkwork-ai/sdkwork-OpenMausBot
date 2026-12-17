@@ -18,6 +18,12 @@ it("says nothing about updates on a page the desktop app doesn't answer, such as
   expect(render(null)).toBe("");
 });
 
+it("shows the version with no check button when this build ships with the app's updater disabled", () => {
+  const html = render({ status: "idle", disabled: true });
+  expect(html).toContain("Updates come with your package or store.");
+  expect(html).not.toContain("Check for updates");
+});
+
 it("shows this app's update where the desktop app answers, with no Download step", () => {
   expect(render({ status: "idle" })).toContain("Check for updates");
   const downloading = render({ status: "downloading", version: "0.2.0", percent: 40 });

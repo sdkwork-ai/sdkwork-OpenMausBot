@@ -61,3 +61,9 @@ it("a build without the switch shows no row", async () => {
   await mount();
   expect(toggle()).toBeNull();
 });
+
+it("a build whose updater is disabled shows no row", async () => {
+  Object.assign(window, { ogb: { updater: { check: vi.fn(), install: vi.fn(), setAutomatic: vi.fn(), onState: (cb: (state: UpdaterState) => void) => { cb({ status: "idle", disabled: true }); return () => {}; } } } });
+  await mount();
+  expect(host.textContent).toBe("");
+});

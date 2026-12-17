@@ -54,6 +54,7 @@ describe("the update button", () => {
   it("is shown only while an update downloads, prepares, waits or installs", () => {
     for (const status of ["idle", "checking", "error", "handed-off"] as const) expect(updateIndicatorShown({ status })).toBe(false);
     for (const status of ["downloading", "preparing", "downloaded", "installing"] as const) expect(updateIndicatorShown({ status })).toBe(true);
+    for (const status of ["downloading", "preparing", "downloaded", "installing"] as const) expect(updateIndicatorShown({ status, disabled: true })).toBe(false);
     expect(updateIndicatorShown(null)).toBe(false);
   });
 

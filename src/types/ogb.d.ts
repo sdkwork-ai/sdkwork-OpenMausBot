@@ -689,6 +689,9 @@ export interface UpdaterState {
   updated?: string;
   /** false once the person turned automatic updates off: nothing is checked, downloaded or installed until they ask */
   automatic?: boolean;
+  /** this build ships with the app's own update checks off: no release feed is read, nothing is downloaded or
+   * installed, and no terminal opens for an update */
+  disabled?: boolean;
 }
 
 export interface CompanionAccountState {
