@@ -74,15 +74,15 @@ MUST behave correctly for it. An application MAY be organization-only by IAM log
   defect.
 
 Authority (load only the section the current task reaches):
-`../../../../../sdkwork-specs/API_SPEC.md` §10.4-10.6 (including §10.4.1 and §10.4.2), `../../../../../sdkwork-specs/IAM_SPEC.md` §5.1,
-`../../../../../sdkwork-specs/DATABASE_SPEC.md` §16, `../../../../../sdkwork-specs/FRONTEND_SPEC.md` §6.
+`../../../sdkwork-specs/API_SPEC.md` §10.4-10.6 (including §10.4.1 and §10.4.2), `../../../sdkwork-specs/IAM_SPEC.md` §5.1,
+`../../../sdkwork-specs/DATABASE_SPEC.md` §16, `../../../sdkwork-specs/FRONTEND_SPEC.md` §6.
 
 Verification (from the repository root):
 
 ```bash
-node ../../../../../sdkwork-specs/tools/check-api-operation-patterns.mjs --workspace .
-node ../../../../../sdkwork-specs/tools/check-tenant-isolation-sql.mjs --root .
-node ../../../../../sdkwork-specs/tools/sync-agent-tenant-identity-standard.mjs --root . --check
+node ../../../sdkwork-specs/tools/check-api-operation-patterns.mjs --workspace .
+node ../../../sdkwork-specs/tools/check-tenant-isolation-sql.mjs --root .
+node ../../../sdkwork-specs/tools/sync-agent-tenant-identity-standard.mjs --root . --check
 ```
 
 The first fails when a protected contract declares a current-tenant selector, the second when an
