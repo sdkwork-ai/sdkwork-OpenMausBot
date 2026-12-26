@@ -69,3 +69,8 @@ temp/
 coverage/
 target/
 *.log
+
+# IDE and package-manager local state
+.idea/
+.vscode/
+.pnpm-store/
