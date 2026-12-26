@@ -52,6 +52,9 @@ deploy/podman/.env.*
 # Local UI verification screenshots (never commit)
 .screenshots/
 
+# Local WorkBuddy agent state (memory/transcripts, never commit)
+.workbuddy-ai/
+
 # ---- auto-audited: local artifacts that must never be committed ----
 *.key
 *.pem
