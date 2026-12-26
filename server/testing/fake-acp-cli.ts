@@ -78,6 +78,7 @@
 //   FAKE_ACP_MODELS_LOCK  path: as OpenCode 1.19.4, a `models` or `acp` process without OPENCODE_DISABLE_MODELS_FETCH=1
 //     starts a catalog fetch under this lock and, ended early, leaves it; `models --refresh` fails while it is held
 //   FAKE_ACP_VERBOSE_FAIL_ONCE  marker path: the first `models --verbose` fails, like a new OpenCode home's first run
+//   FAKE_ACP_MODEL_COSTS  JSON map of model id to { input, output }, included in `models --verbose`
 //   FAKE_ACP_MODEL_STICKS  set_config_option succeeds but keeps the old model
 //   FAKE_ACP_MODELS_MISSING_ONCE  marker path: the process started while it exists removes it and lists no models (no model
 //     option, -32602 for every model), as Antigravity's ACP server can answer just after a cold start
@@ -88,6 +89,7 @@
 //     are still answered
 //   FAKE_ACP_VARIANTS  JSON map model -> {id?, currentValue?, options} of ACP select values
 //   FAKE_ACP_CONFIG_UPDATES  JSON [{after, sessionId?, configOptions, replay?}] emitted after the named response
+//   FAKE_ACP_TEXT_USAGE  JSON usage at the root of a FAKE_ACP_TEXT_REPLY result, instead of its default counts
 //   FAKE_ACP_USAGE_ROOT  usage at the prompt result's root, as opencode 1.18.18 sends it
 //   FAKE_ACP_USAGE_UPDATES_FILE  JSON numbers re-read per prompt, each sent as usage_update {used, size: 200000}
 //   FAKE_ACP_UPDATES_FILE  JSON array of session/update params ({update, _meta?}) re-read per prompt, sent as-is
@@ -150,6 +152,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import { join } from "node:path";
 import { constants, zstdCompressSync } from "node:zlib";
 
 const mode = process.env.FAKE_ACP_MODE ?? "happy";
@@ -214,6 +217,20 @@ function playStreamScript(script: StreamScript, play: { chunk(step: StreamStep, 
   }, 500);
   orphanWatch.unref();
 }
+// `opencode auth list` as OpenCode 1.18.27 prints it: one line per stored login (OPENCODE_AUTH_CONTENT in place of the xdg
+// file), provider and kind, never a key. Answered before anything below counts a launch or spends a one-time marker;
+// FAKE_ACP_AUTH_LIST_LOG gets a line per call.
+if (process.argv[2] === "auth" && process.argv[3] === "list") {
+  if (process.env.FAKE_ACP_AUTH_LIST_LOG) appendFileSync(process.env.FAKE_ACP_AUTH_LIST_LOG, "auth list\n");
+  const home = process.env.HOME || process.env.USERPROFILE || "";
+  const file = join(process.env.XDG_DATA_HOME || join(home, ".local", "share"), "opencode", "auth.json");
+  let logins: Record<string, { type?: string }> = {};
+  try { logins = JSON.parse(process.env.OPENCODE_AUTH_CONTENT?.trim() || readFileSync(file, "utf8")) ?? {}; } catch {}
+  const names: Record<string, string> = { "opencode-go": "OpenCode Go", opencode: "OpenCode Zen", openrouter: "OpenRouter" };
+  const held = Object.entries(logins).filter(([, entry]) => entry && typeof entry === "object");
+  process.stdout.write(`\u001b[0m\n┌  Credentials \u001b[90m${file}\n│\n${held.map(([id, entry]) => `●  ${names[id] ?? id} \u001b[90m${entry.type ?? "api"}\n│\n`).join("")}└  ${held.length} credentials\n\n`);
+  process.exit(0);
+}
 const ONE_PIXEL_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 const modelsText = process.env.FAKE_ACP_MODELS_FILE && existsSync(process.env.FAKE_ACP_MODELS_FILE)
   ? readFileSync(process.env.FAKE_ACP_MODELS_FILE, "utf8")
@@ -230,6 +247,11 @@ const listedModels = (text: string) => {
   return ids;
 };
 const models = listedModels(modelsText);
+let modelCosts: Record<string, unknown> = {};
+try {
+  const parsed = JSON.parse(process.env.FAKE_ACP_MODEL_COSTS ?? "{}") as unknown;
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) modelCosts = parsed as Record<string, unknown>;
+} catch {}
 if (process.env.FAKE_ACP_MODELS_MISSING_ONCE && !process.argv.includes("--version") && existsSync(process.env.FAKE_ACP_MODELS_MISSING_ONCE)) {
   unlinkSync(process.env.FAKE_ACP_MODELS_MISSING_ONCE);
   models.length = 0;
@@ -367,6 +389,7 @@ const dumpEnv = Object.fromEntries(
     "FAKE_ACP_DUMP_PROMPT",
     "TEST_POLICY",
     "OPENCODE_API_KEY",
+    "OPENCODE_CONFIG_CONTENT",
     "OPENCODE_PERMISSION",
     "OPENCODE_DISABLE_AUTOUPDATE",
     "OPENCODE_DISABLE_CLAUDE_CODE_PROMPT",
@@ -445,6 +468,10 @@ if (argv[0] === "exec" && argv.includes("--help")) {
 if (process.env.FAKE_ACP_DUMP) {
   writeDumpAtomic(process.env.FAKE_ACP_DUMP, JSON.stringify(dumpState, null, 2));
 }
+if (argv.includes("--version")) {
+  console.log(process.env.FAKE_ACP_VERSION ?? "fake-acp 1.0.0");
+  process.exit(0);
+}
 if (process.env.FAKE_ACP_LAUNCH_COUNT_FILE) {
   let launches = 0;
   try {
@@ -453,10 +480,6 @@ if (process.env.FAKE_ACP_LAUNCH_COUNT_FILE) {
   try {
     writeFileSync(process.env.FAKE_ACP_LAUNCH_COUNT_FILE, String(launches + 1));
   } catch {}
-}
-if (argv.includes("--version")) {
-  console.log(process.env.FAKE_ACP_VERSION ?? "fake-acp 1.0.0");
-  process.exit(0);
 }
 const gatewayPidFile = process.env.FAKE_ACP_GATEWAY_PID_FILE;
 if (gatewayPidFile && argv[0] === "acp" && !existsSync(gatewayPidFile)) {
@@ -527,6 +550,7 @@ if (argv[0] === "models" || argv.includes("--list-models")) {
               name: slug,
               status: "active",
               limit: { context: 200_000 },
+              ...(modelCosts[slug] ? { cost: modelCosts[slug] } : {}),
             }, null, 2),
           ]
         : [slug]).join("\n"),
@@ -986,6 +1010,10 @@ function gatedPrompt(msg: any) {
   }
   if (gatedTurn && mode === "devin-steer") {
     recordMethod("session/prompt.steer");
+    if (process.env.FAKE_ACP_STEER_FAIL === "rpc") {
+      out({ jsonrpc: "2.0", id: msg.id, error: { code: -32603, message: "steer prompt failed" } });
+      return;
+    }
     gatedTurn.steers.push(text);
     gatedTurn.pending.push(msg.id);
     return;
@@ -1003,8 +1031,11 @@ function gatedPrompt(msg: any) {
     if (process.env.FAKE_ACP_STEER_QUIET !== "1") frames.push({ jsonrpc: "2.0", method: "session/update",
       params: { sessionId: msg.params.sessionId, update: { sessionUpdate: "agent_message_chunk",
         content: { type: "text", text: `done${turn.steers.length ? `; steered: ${turn.steers.join(" | ")}` : ""}` } } } });
+    const held = mode === "devin-steer" ? process.env.FAKE_ACP_RPC_FAILURE_FILE : undefined;
+    const failure = held && existsSync(held) ? JSON.parse(readFileSync(held, "utf8")) : null;
+    if (failure && process.env.FAKE_ACP_RPC_FAILURE_ONCE === "1") unlinkSync(held!);
     for (const id of turn.pending) {
-      frames.push({ jsonrpc: "2.0", id, result: { stopReason: "end_turn", usage: { inputTokens: 10, outputTokens: 5 }, _meta: { "cognition.ai/userMessageId": turn.run } } });
+      frames.push(failure ? { jsonrpc: "2.0", id, error: failure } : { jsonrpc: "2.0", id, result: { stopReason: "end_turn", usage: { inputTokens: 10, outputTokens: 5 }, _meta: { "cognition.ai/userMessageId": turn.run } } });
     }
     process.stdout.write(frames.map((frame) => JSON.stringify(frame)).join("\n") + "\n");
   };
@@ -1114,6 +1145,9 @@ function handle(msg: any) {
   recordMethod(msg.method, msg.params?.sessionId, msg.params?._meta);
 
   switch (msg.method) {
+    case "_auth/status":
+      if (!failRpc(msg)) result(msg.id, JSON.parse(process.env.FAKE_ACP_VIBE_STATUS ?? "{}"));
+      break;
     case "initialize": {
       if (process.env.FAKE_ACP_DUMP) writeFileSync(`${process.env.FAKE_ACP_DUMP}.initialize.json`, JSON.stringify(msg.params));
       if (failRpc(msg)) break;
@@ -1473,6 +1507,10 @@ function handle(msg: any) {
       break;
     }
     case "session/prompt": {
+      if (process.env.FAKE_ACP_PROMPT_LOG) {
+        const text = (Array.isArray(msg.params?.prompt) ? msg.params.prompt : []).map((block: { text?: string }) => block?.text ?? "").join("");
+        appendFileSync(process.env.FAKE_ACP_PROMPT_LOG, JSON.stringify({ text }) + "\n");
+      }
       if (process.env.FAKE_ACP_DUMP && (modes.length || models.length)) {
         appendFileSync(`${process.env.FAKE_ACP_DUMP}.prompts.jsonl`, JSON.stringify({
           pid: process.pid, sessionId: msg.params?.sessionId, mode: currentMode, model: currentModel,
@@ -1528,7 +1566,9 @@ function handle(msg: any) {
         for (let copy = openCopies.get(String(msg.params?.sessionId)) ?? 1; copy > 0; copy -= 1) {
           out({ jsonrpc: "2.0", method: "session/update", params: { sessionId: msg.params?.sessionId, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: process.env.FAKE_ACP_TEXT_REPLY } } } });
         }
-        result(msg.id, { stopReason: "end_turn", _meta: { inputTokens: 12, outputTokens: 4 } });
+        result(msg.id, process.env.FAKE_ACP_TEXT_USAGE
+          ? { stopReason: "end_turn", usage: JSON.parse(process.env.FAKE_ACP_TEXT_USAGE), _meta: {} }
+          : { stopReason: "end_turn", _meta: { inputTokens: 12, outputTokens: 4 } });
         return;
       }
       const fullPrompt = (Array.isArray(msg.params?.prompt) ? msg.params.prompt : []).map((block: any) => block?.text ?? "").join("");

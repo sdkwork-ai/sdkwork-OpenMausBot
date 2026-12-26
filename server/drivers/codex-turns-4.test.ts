@@ -167,7 +167,8 @@ describe("CodexDriver turns (fake app-server)", () => {
       // The first attempt lands during process shutdown, the second while token revocation is pending.
       await assertBlocked();
       expect(revoke).not.toHaveBeenCalled();
-      await vi.waitFor(() => expect(revoke).toHaveBeenCalledOnce());
+      // Revocation follows the task's process stopping, which can take over a second on a busy Windows runner.
+      await vi.waitFor(() => expect(revoke).toHaveBeenCalledOnce(), { timeout: 10_000 });
       await assertBlocked();
       expect(fx.instance.adapter.hasSession("plan-running")).toBe(false);
       expect(spawn).toHaveBeenCalledOnce();
@@ -588,6 +589,39 @@ describe("CodexDriver turns (fake app-server)", () => {
     expect(calls.some((call: { method: string }) => call.method === "turn/start" || call.method === "thread/start")).toBe(false);
   });
 
+  it("explains an unsupported instruction update even when the current input is the full recovery prompt", async () => {
+    await fx.create({ mode: "instructions-unsupported" });
+    const { turnId } = await fx.instance.adapter.sendTurn({
+      threadId: "t-full-input", text: "go", system: "rules", resumeCursor: "old-session", recoveryText: "go",
+    });
+    await expect(fx.recorder.until((event) => event.type === "turn.completed" && event.turnId === turnId)).resolves.toMatchObject({ ok: true });
+    expect(fx.recorder.events.filter((event) => event.type === "runtime.notice")).toMatchObject([
+      { message: expect.stringContaining("Update Codex") },
+    ]);
+  });
+
+  it.each(["instructions-unsupported", "instructions-unknown-variant"])("moves to a fresh session with the full block when native instruction updates are unsupported and recovery text is available (%s)", async (mode) => {
+    await fx.create({ mode });
+    const dump = join(fx.scratch, "unsupported-recovery.json");
+    process.env.FAKE_CODEX_DUMP = dump;
+    const { turnId } = await fx.instance.adapter.sendTurn({
+      threadId: "t-old-codex", text: "go", system: "rules", resumeCursor: "old-session", recoveryText: "History\nUser: earlier",
+    });
+    await expect(fx.recorder.until((event) => event.type === "turn.completed" && event.turnId === turnId)).resolves.toMatchObject({ ok: true });
+    const calls = JSON.parse(readFileSync(dump, "utf8")).calls as Array<{ method: string; params?: Record<string, unknown> }>;
+    expect(calls.filter((call) => call.method === "thread/start")).toHaveLength(1);
+    expect(calls.filter((call) => call.method === "turn/start")).toHaveLength(1);
+    const started = calls.find((call) => call.method === "thread/start")!;
+    expect(String(started.params?.developerInstructions)).toContain("rules");
+    const turn = calls.find((call) => call.method === "turn/start")!;
+    expect(JSON.stringify(turn.params?.input)).toContain("earlier");
+    expect(fx.recorder.events.filter((event) => event.type === "turn.retrying")).toMatchObject([{ reason: "instruction_unsupported" }]);
+    expect(fx.recorder.events.filter((event) => event.type === "runtime.notice")).toMatchObject([
+      { message: expect.stringContaining("cannot update instructions in an existing session") },
+    ]);
+    expect(fx.recorder.events.some((event) => event.type === "runtime.error" && String(event.message).includes("Update Codex"))).toBe(false);
+  });
+
   it.each([
     ["resume", "codex-thread-1"],
     ["config-profile-unsupported", "codex-thread-1"],
@@ -881,6 +915,7 @@ describe("CodexDriver turns (fake app-server)", () => {
     const opened = await fx.recorder.until((e) => e.type === "request.opened");
     expect(opened).toMatchObject({
       requestType: "question",
+      blocking: false,
       tool: "ask_user",
       summary: "Which source should I use?",
       choices: ["Directly in OpenMausBot", "The official server in Executor"],
@@ -892,7 +927,7 @@ describe("CodexDriver turns (fake app-server)", () => {
 
     const answer = "The user answered your questions.\n\nQ: Which source should I use?\nA: Directly in OpenMausBot";
     await expect(fx.instance.adapter.respondToRequest("t-async-question", opened.requestId!, { behavior: "answer", message: answer })).resolves.toBe("answered");
-    expect(await fx.recorder.until((e) => e.type === "request.resolved")).toMatchObject({ requestId: opened.requestId, behavior: "answer", source: "user" });
+    expect(await fx.recorder.until((e) => e.type === "request.resolved")).toMatchObject({ requestId: opened.requestId, blocking: false, behavior: "answer", source: "user" });
     expect(JSON.parse(readFileSync(dump, "utf8")).calls.find((c: any) => c.method === "turn/steer")?.params?.input).toEqual([{ type: "text", text: answer }]);
 
     writeFileSync(gate, "");
@@ -906,7 +941,7 @@ describe("CodexDriver turns (fake app-server)", () => {
     await fx.instance.adapter.sendTurn({ threadId: "t-async-late", text: "which source?" });
     const opened = await fx.recorder.until((e) => e.type === "request.opened");
     await fx.recorder.until((e) => e.type === "turn.completed");
-    expect(fx.recorder.events.find((e) => e.type === "request.resolved")).toMatchObject({ requestId: opened.requestId, behavior: "deny", source: "system" });
+    expect(fx.recorder.events.find((e) => e.type === "request.resolved")).toMatchObject({ requestId: opened.requestId, blocking: false, behavior: "deny", source: "system" });
     await expect(fx.instance.adapter.respondToRequest("t-async-late", opened.requestId!, { behavior: "answer", message: "Directly" })).resolves.toBe("unavailable");
   });
 

@@ -39,6 +39,10 @@ ipcRenderer.on("places-together:new-bot", () => {
 });
 ipcRenderer.on("places-together:new-bot-cancel", () => { pendingNewBotAt = null; });
 let pendingNotificationOpen = null;
+const notificationDenyListeners = new Set();
+ipcRenderer.on("desktop-notifications:deny", (_event, target) => {
+  for (const listener of notificationDenyListeners) listener(target);
+});
 const notificationOpenListeners = new Set();
 ipcRenderer.on("desktop-notifications:open", (_event, target) => {
   if (!notificationOpenListeners.size) {
@@ -50,7 +54,7 @@ ipcRenderer.on("desktop-notifications:open", (_event, target) => {
 
 // Only fixed actions are retained, never a destination supplied by a renderer.
 const FIXED_SETTINGS_ACTIONS = new Set(["organization", "cloud", "cloud-settings", "cloud-add", "cloud-add-howto",
-  "overview", "devices", "phone", "ai", "bots", "desktops", "vault", "usage", "transfer", "storage", "data", "people", "installations", "account", "plan", "app", "general", "voice", "appearance", "privacy", "features"]);
+  "overview", "devices", "phone", "ai", "bots", "desktops", "vault", "usage", "transfer", "storage", "data", "people", "customers", "installations", "account", "plan", "app", "general", "voice", "appearance", "privacy", "features"]);
 let pendingSettingsAction = null;
 const appSettingsListeners = new Set();
 ipcRenderer.on("app:open-settings", (_event, section) => {
@@ -119,23 +123,14 @@ if (typeof window !== "undefined") {
 }
 /** A page's typed array can arrive from another realm, where `instanceof Uint8Array` is false. */
 const iconBytes = (value) => (ArrayBuffer.isView(value) ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength) : undefined);
-const REMOTE_SAFE = new Set(["platform", "app", "getCapabilities", "onCapabilitiesChanged", "applySkin", "setUnreadCount", "permStatus", "workspaces", "rail", "cloudAdd", "cloudPlan", "cloudSendPage", "placesTogether", "accountSheet", "desktopNotices", "desktopNotifications", "desktopAnalytics", "desktopLanguage", "updatesConsent", "windowControls", "onOpenAppSettings", "windowFrame", "softwareRendering", "appUpdate", "lendComputer"]);
+const REMOTE_SAFE = new Set(["roomSpeech", "platform", "app", "getCapabilities", "onCapabilitiesChanged", "applySkin", "setUnreadCount", "permStatus", "workspaces", "rail", "cloudAdd", "cloudPlan", "cloudSendPage", "placesTogether", "accountSheet", "desktopNotices", "desktopNotifications", "desktopAnalytics", "desktopLanguage", "updatesConsent", "windowControls", "onOpenAppSettings", "windowFrame", "softwareRendering", "appUpdate", "lendComputer"]);
 /** My Cloud's own page once it is the person's home (main checks the sender again): it is this app's page then. */
-const HOME_PAGE = ["home", "onChatLink", "localApps", "onPackageInstall", "exportDiagnostics", "openLogsFolder", "openAtLogin", "callActive"];
-function updaterOffered() {
-  try { return ipcRenderer.sendSync("update:offered") === true; } catch { return false; }
+const HOME_PAGE = ["home", "onChatLink", "localApps", "onPackageInstall", "exportDiagnostics", "openLogsFolder", "openAtLogin", "callActive", "retryDelay"];
+function mainConfirms(channel) {
+  try { return ipcRenderer.sendSync(channel) === true; } catch { return false; }
 }
 /** The self-hosted server chosen as home (main checks the sender again): its page is this app's too, for the app-level keys only. */
-const OWN_HOME_PAGE = ["exportDiagnostics", "openLogsFolder", "openAtLogin", "callActive"];
-function ownHomeProbe() {
-  try { return ipcRenderer.sendSync("own-home:page") === true; } catch { return false; }
-}
-function homePage() {
-  try { return ipcRenderer.sendSync("home:page") === true; } catch { return false; }
-}
-function reloadedForUpdate() {
-  try { return ipcRenderer.sendSync("home:updating") === true; } catch { return false; }
-}
+const OWN_HOME_PAGE = ["exportDiagnostics", "openLogsFolder", "openAtLogin", "callActive", "retryDelay"];
 function savedAnalyticsChoice() {
   try { const saved = ipcRenderer.sendSync("desktop-analytics:read"); return typeof saved === "boolean" ? saved : null; } catch { return null; }
 }
@@ -150,9 +145,16 @@ ipcRenderer.on("desktop-language:changed", (_event, language) => {
   languageChoice = language;
   for (const listener of languageListeners) listener(language);
 });
-const onHomePage = !isLocalPage && homePage();
-const onOwnHomePage = !isLocalPage && !onHomePage && ownHomeProbe();
-const remoteKeys = isLocalPage ? REMOTE_SAFE : new Set([...REMOTE_SAFE, ...(updaterOffered() ? ["updater"] : []), ...(onHomePage ? HOME_PAGE : onOwnHomePage ? OWN_HOME_PAGE : [])]);
+const onHomePage = !isLocalPage && mainConfirms("home:page");
+const onOwnHomePage = !isLocalPage && !onHomePage && mainConfirms("own-home:page");
+const pointCloud = !isLocalPage && !desktopRemoteClient && process.platform === "darwin" && mainConfirms("point-and-ask:cloud");
+const remoteKeys = isLocalPage ? REMOTE_SAFE : new Set([
+  ...REMOTE_SAFE,
+  ...(!pointCloud && !desktopRemoteClient && process.platform === "darwin" && mainConfirms("point-and-ask:picker") ? ["pointAndAsk", "onChatLink"] : []),
+  ...(pointCloud ? ["pointAndAsk", "pointCaptures", "onChatLink"] : []),
+  ...(mainConfirms("update:offered") ? ["updater"] : []),
+  ...(onHomePage ? HOME_PAGE : onOwnHomePage ? OWN_HOME_PAGE : []),
+]);
 
 // Keep in parity with shared/workspace-backup-client.ts (a sandboxed preload cannot import it).
 const COMPANY_BACKUP_CLIENT_KEYS = [
@@ -202,8 +204,14 @@ function hear(channel, take = (value) => value) {
   };
 }
 
+function roomSpeechAvailable() {
+  if ((isLocalPage && !desktopRemoteClient) || process.platform !== "darwin") return false;
+  try { return ipcRenderer.sendSync("room-speech:available") === true; } catch { return false; }
+}
+
 const bridge = {
   platform: process.platform,
+  retryDelay: (ms) => ipcRenderer.invoke("desktop:retry-delay", ms),
   /** Linux without a GPU (electron/linux-gpu.mjs): the page drops its backdrop blurs. */
   softwareRendering: process.argv.includes("--omb-software-rendering=1"),
   /** This app's version, and whether this page is this app's own (served by this computer, not a server from the Server menu). */
@@ -394,9 +402,26 @@ const bridge = {
     input: (serial, payload) =>
       ipcRenderer.invoke("android-device:input", serial, payload).then(() => undefined),
   },
+  meetingAccess: () => ipcRenderer.invoke("perm:meeting"),
+  ...(roomSpeechAvailable() ? {
+    roomSpeech: {
+      ownCloud: true,
+      begin: (key, room, thread, direct, meetingId) => navigator.userActivation?.isActive === true
+        ? ipcRenderer.invoke("room-speech:call", direct === true ? "direct" : "begin", key, room, thread, undefined, meetingId) : Promise.resolve(false),
+      listen: (key, endpointMs) => ipcRenderer.invoke("room-speech:call", "listen", key, null, null, endpointMs),
+      pause: key => ipcRenderer.invoke("room-speech:call", "pause", key),
+      stop: key => ipcRenderer.invoke("room-speech:call", "stop", key),
+      subscribe: (key, report) => {
+        const listener = (_event, target, status, reason) => { if (key === target) report(status, reason); };
+        ipcRenderer.on("room-speech:status", listener);
+        return () => ipcRenderer.removeListener("room-speech:status", listener);
+      },
+    },
+  } : {}),
   speechStart: (options) => ipcRenderer.invoke("speech:start", options),
   speechStop: () => ipcRenderer.invoke("speech:stop"),
   speechFinish: () => ipcRenderer.invoke("speech:finish"),
+  ...(process.platform === "darwin" ? { speechTurn: (turn) => ipcRenderer.invoke("speech:turn", turn) } : {}),
   onSpeechTranscript: hear("speech:transcript"),
   onSpeechEnd: hear("speech:end"),
   talkShortcut: {
@@ -408,8 +433,9 @@ const bridge = {
   },
   ...(process.platform === "darwin" ? { pointAndAsk: {
     state: () => ipcRenderer.invoke("point-and-ask:state"),
-    set: (enabled) => ipcRenderer.invoke("point-and-ask:set", { enabled: enabled === true }),
-    voice: (action, id) => ipcRenderer.invoke("local-voice", { action: String(action), id: typeof id === "string" ? id : null }),
+    set: (enabled, pointScope) => (isLocalPage && !desktopRemoteClient) || navigator.userActivation?.isActive === true
+      ? ipcRenderer.invoke("point-and-ask:set", { enabled: enabled === true, ...(typeof pointScope === "string" && { pointScope }) }) : Promise.reject(new Error("Choose Show and tell.")),
+    ...(isLocalPage ? { voice: (action, id) => ipcRenderer.invoke("local-voice", { action: String(action), id: typeof id === "string" ? id : null }) } : {}),
   } } : {}),
   callActive: (active) => ipcRenderer.invoke("call:active", active === true).then(() => undefined),
   onOpenAppSettings: (cb) => {
@@ -836,6 +862,10 @@ const bridge = {
       ? ipcRenderer.invoke("lend:allow-screen", isLocalPage ? id : null) : Promise.reject(new Error("Use the button to allow this.")),
     choose: id => isLocalPage || navigator.userActivation?.isActive === true
       ? ipcRenderer.invoke("lend:choose", isLocalPage ? id : null) : Promise.reject(new Error("Use the button to choose this.")),
+    pause: id => isLocalPage || navigator.userActivation?.isActive === true
+      ? ipcRenderer.invoke("lend:pause", isLocalPage ? id : null) : Promise.reject(new Error("Use the button to pause.")),
+    resume: id => isLocalPage || navigator.userActivation?.isActive === true
+      ? ipcRenderer.invoke("lend:resume", isLocalPage ? id : null) : Promise.reject(new Error("Use the button to resume.")),
     wish: isLocalPage ? (address, on) => ipcRenderer.invoke("lend:wish", String(address ?? ""), on === true) : undefined,
   },
   confirm: message => ipcRenderer.invoke("dialog:confirm", message),
@@ -846,14 +876,14 @@ const bridge = {
     onState: hear("home:state-changed"),
     // `pressed`: Try again's own press (only this computer's screen may ask), never its looks as it opens, comes online or
     // comes to the front.
-    retry: pressed => ipcRenderer.invoke("home:retry", pressed === true),
+    retry: pressed => ipcRenderer.invoke("home:retry", pressed === true || (pressed === "focus" ? "focus" : false)),
     remove: () => ipcRenderer.invoke("home:remove"), useHere: () => ipcRenderer.invoke("home:use-here"),
     signIn: () => isLocalPage || navigator.userActivation?.isActive === true
       ? ipcRenderer.invoke("home:sign-in") : Promise.reject(new Error("Choose Sign in to sign in again.")),
     repair: () => ipcRenderer.invoke("home:repair"),
-    updating: onHomePage && reloadedForUpdate(),
+    updating: onHomePage && mainConfirms("home:updating"),
     // My Cloud's own page. `operation`: while its live stream is down, what the Admin says has it down (an update, resize, move...), or null.
-    operation: onHomePage ? () => ipcRenderer.invoke("home:operation") : undefined, shareFolder: onHomePage ? () => (navigator.userActivation?.isActive === true ? ipcRenderer.invoke("files:share-from-cloud") : Promise.reject(new Error("Choose Share a folder to share one."))) : undefined, // on a click only: main's picker and question, then the folder's name (cloud-sync-main.mjs)
+    operation: onHomePage ? () => ipcRenderer.invoke("home:operation") : undefined, power: onHomePage ? (recent) => ipcRenderer.invoke("home:power", recent === true) : undefined, shareFolder: onHomePage ? () => (navigator.userActivation?.isActive === true ? ipcRenderer.invoke("files:share-from-cloud") : Promise.reject(new Error("Choose Share a folder to share one."))) : undefined, // on a click only: main's picker and question, then the folder's name (cloud-sync-main.mjs)
   },
   updatesConsent: {
     state: () => ipcRenderer.invoke("updates-consent:state"),
@@ -878,6 +908,10 @@ const bridge = {
     status: () => ipcRenderer.invoke("desktop-notifications:status"),
     test: (note) => ipcRenderer.invoke("desktop-notifications:test", note),
     openSettings: () => ipcRenderer.invoke("desktop-notifications:open-settings"),
+    onDeny: (cb) => {
+      notificationDenyListeners.add(cb);
+      return () => notificationDenyListeners.delete(cb);
+    },
     onOpen: (cb) => {
       notificationOpenListeners.add(cb);
       if (pendingNotificationOpen) {
@@ -912,7 +946,7 @@ const bridge = {
     shown: language => { ipcRenderer.send("desktop-language:shown", String(language)); },
   },
   /** Point and ask's captures made while this window is in front; the callback says whether its message box took one. */
-  pointCaptures: (cb) => { if (!isLocalPage) return () => {};
+  pointCaptures: (cb) => { if (!isLocalPage && !pointCloud) return () => {};
     const handler = (_event, kind, value) => { const answer = Promise.resolve().then(() => cb({ kind, value })).catch(() => false); if (kind === "capture" || kind === "recording") void answer.then((taken) => ipcRenderer.send("point:taken", value?.id, taken === true)); };
     ipcRenderer.on("point:main", handler); return () => ipcRenderer.removeListener("point:main", handler);
   },
