@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../shared/providerBaseUrls.generated.mjs";
 // The release's CI gate: ship only a commit whose code passed CI with every
 // platform's vitest shards run, on the commit itself, on a commit with the same
 // tree, or (for a version-only bump) on its parent.
@@ -196,7 +197,7 @@ export async function waitForReleaseCi({ api, sha, version, sleep = (ms) => new 
 
 /** GitHub REST calls for the release job's GITHUB_TOKEN. A 5xx or a dropped
  * connection is retried after each of `retryDelaysMs`. */
-export function githubApi({ token, repository, apiUrl = "https://api.github.com", fetchImpl = fetch,
+export function githubApi({ token, repository, apiUrl = PROVIDER_BASE_URLS.GITHUB_API_BASE, fetchImpl = fetch,
   retryDelaysMs = [5_000, 15_000, 45_000], sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const call = async (method, path, body) => {
     for (let attempt = 0; ; attempt++) {

@@ -1,8 +1,9 @@
+import { PROVIDER_BASE_URLS } from "../../shared/providerBaseUrls.generated.ts";
 // Reading what GitHub CLI prints. Its text is for people and changes between releases, so every reader here takes what it
 // can recognise and answers null otherwise; fixtures/ holds what real releases printed (gh-output.test.ts).
 import { stripVTControlCharacters } from "node:util";
 
-export const VERIFICATION_URL = "https://github.com/login/device";
+export const VERIFICATION_URL = PROVIDER_BASE_URLS.GITHUB_DEVICE_LOGIN_URL;
 
 /** gh's own wording around the code: `! First copy your one-time code: ABCD-1234`, or `! One-time code (ABCD-1234) copied
  * to clipboard` when it put it on the clipboard. GitHub's user codes are eight letters and digits with a dash. */

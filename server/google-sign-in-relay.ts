@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../shared/providerBaseUrls.generated.ts";
 // MausBot's own Google app, through the sign-in relay on the Cloud Admin (the Admin's docs/google-sign-in.md). Only a personal
 // MausBot Cloud uses it: the app is a Google "Web application" client whose secret lives only on the Admin, and the relay
 // answers only a personal Cloud's own server, proven by a request signed with the bootstrap secret it already shares with the
@@ -42,7 +43,7 @@ const MAX_ANSWER_BYTES = 64 * 1024;
 
 /** Google's own addresses for MausBot's app, fixed here (a test's fake Google names its own). */
 export interface GoogleAddresses { issuer: string; authorizeOrigin: string; revoke: string }
-export const GOOGLE_ADDRESSES: GoogleAddresses = { issuer: "https://accounts.google.com", authorizeOrigin: "https://accounts.google.com", revoke: "https://oauth2.googleapis.com/revoke" };
+export const GOOGLE_ADDRESSES: GoogleAddresses = { issuer: PROVIDER_BASE_URLS.GOOGLE_ACCOUNTS_ORIGIN, authorizeOrigin: PROVIDER_BASE_URLS.GOOGLE_ACCOUNTS_ORIGIN, revoke: PROVIDER_BASE_URLS.GOOGLE_REVOKE_URL };
 
 /** What a personal Cloud signs its relay requests with, and the public address it answers at. The secret came over the
  * launcher's pipe (cloud-secrets.ts): it is never in this process's environment, so no child, and no bot's box, can read it. */

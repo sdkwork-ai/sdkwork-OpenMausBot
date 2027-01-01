@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../../shared/providerBaseUrls.generated.ts";
 // One Google sign-in at a time for an instance run by the native Antigravity CLI's `acp --login`.
 //
 // With piped output the CLI prints Google's authorization link, then reads one line from stdin: the authorization
@@ -47,7 +48,7 @@ export function antigravityLoginLink(output: string): { authorizationUrl: string
   try { url = new URL(token); } catch { throw new Error(BAD_LINK); }
   const state = url.searchParams.get("state");
   if (
-    url.origin !== "https://accounts.google.com" || !url.pathname.startsWith("/o/oauth2/")
+    url.origin !== PROVIDER_BASE_URLS.GOOGLE_ACCOUNTS_ORIGIN || !url.pathname.startsWith("/o/oauth2/")
     || url.username || url.password || url.hash
     || url.searchParams.getAll("redirect_uri").length !== 1 || url.searchParams.get("redirect_uri") !== ANTIGRAVITY_LOGIN_REDIRECT
     || url.searchParams.getAll("response_type").length !== 1 || url.searchParams.get("response_type") !== "code"

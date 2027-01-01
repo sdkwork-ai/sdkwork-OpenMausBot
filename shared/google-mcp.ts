@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "./providerBaseUrls.generated.ts";
 // Google's own hosted MCP servers, one per service. From 1 February 2027 Google lets an AI agent reach Gmail, Calendar
 // and Drive only through these servers, so OpenMausBot writes no Google tools of its own: each service is an ordinary
 // URL MCP server entry under a name kept for it, and one Google sign-in serves every service the person turned on.
@@ -47,7 +48,7 @@ export const GOOGLE_SERVICES: readonly GoogleService[] = [
 export const GOOGLE_ACCOUNT_KEY = "google:account";
 /** The address that sign-in is bound to: it fixes the loopback port Google returns to, so the redirect address a person
  * registers on their own Google app never changes. */
-export const GOOGLE_ACCOUNT_URL = "https://accounts.google.com/";
+export const GOOGLE_ACCOUNT_URL = `${PROVIDER_BASE_URLS.GOOGLE_ACCOUNTS_ORIGIN}/`;
 
 /** The setup page in our docs; it walks through the Google Cloud steps and links on to Google's own guide. */
 export const GOOGLE_MCP_DOCS_URL = "https://docs.openmausbot.com/docs/connected-apps/google";

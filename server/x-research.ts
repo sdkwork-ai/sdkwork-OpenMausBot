@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../shared/providerBaseUrls.generated.ts";
 // X research: the x_* agents tools' only way out, through treg (treg.to). With the person's own treg key it calls treg
 // directly, billed to their treg balance; otherwise it calls the MausBot Cloud Admin's relay, which calls treg on our
 // account for paying Cloud plans within each plan's monthly calls. It hands back compact posts and profiles, never a
@@ -215,7 +216,7 @@ function timeOf(value: unknown): string | undefined {
  * give x.com/i/web/status/<id>, and a link without the handle sends a bot to
  * its browser to find out whose post it is, which defeats paying for treg. */
 function postUrl(id: string, handle: string | undefined, given: string | undefined): string {
-  return handle ? `https://x.com/${handle}/status/${id}` : given ?? `https://x.com/i/status/${id}`;
+  return handle ? `${PROVIDER_BASE_URLS.X_PROFILE_BASE}/${handle}/status/${id}` : given ?? `${PROVIDER_BASE_URLS.X_PROFILE_BASE}/i/status/${id}`;
 }
 
 /** One post from any scraper's row, or null when it has no usable id.
@@ -505,7 +506,7 @@ export function createXRelayClient(options: { url: string; token: string; own?: 
       );
     },
     async post({ id, handle, replies }) {
-      const url = handle ? `https://x.com/${handle}/status/${id}` : `https://x.com/i/web/status/${id}`;
+      const url = handle ? `${PROVIDER_BASE_URLS.X_PROFILE_BASE}/${handle}/status/${id}` : `${PROVIDER_BASE_URLS.X_PROFILE_BASE}/i/web/status/${id}`;
       const answer = await call(TREG_X_ENDPOINTS.post, { url });
       const post = at(answer, "output", "found") === false ? null : toPost(at(answer, "output", "data"), handle);
       if (!post) throw new XResearchError("not_found", X_MESSAGES.postNotFound);
@@ -536,7 +537,7 @@ export function createXRelayClient(options: { url: string; token: string; own?: 
         posts: firstCount(at(out, "posts_count")),
         verified: typeof verified === "boolean" ? verified : undefined,
         createdAt: timeOf(at(out, "created_at")),
-        url: `https://x.com/${username}`,
+        url: `${PROVIDER_BASE_URLS.X_PROFILE_BASE}/${username}`,
       };
     },
   };

@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../shared/providerBaseUrls.generated.mjs";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -820,7 +821,7 @@ function changedCodeLines(range) {
 }
 
 async function github(path) {
-  const { GH_TOKEN, GITHUB_REPOSITORY, GITHUB_API_URL = "https://api.github.com" } = process.env;
+  const { GH_TOKEN, GITHUB_REPOSITORY, GITHUB_API_URL = PROVIDER_BASE_URLS.GITHUB_API_BASE } = process.env;
   if (!GH_TOKEN || !GITHUB_REPOSITORY) throw new Error("GH_TOKEN and GITHUB_REPOSITORY are needed to read CI runs");
   const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}${path}`, {
     headers: { authorization: `Bearer ${GH_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28" },

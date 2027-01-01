@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../../../shared/providerBaseUrls.generated.ts";
 // Firebase Cloud Messaging, HTTP v1: the Android half of the phone push relay.
 
 export interface FcmConfig {
@@ -8,7 +9,7 @@ export interface FcmConfig {
 }
 
 /** Fixed, never the `token_uri` from the service-account file, so a pasted file cannot point the Worker elsewhere. */
-export const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
+export const GOOGLE_TOKEN_URL = PROVIDER_BASE_URLS.GOOGLE_TOKEN_URL;
 export const FCM_HOST = "https://fcm.googleapis.com";
 export const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 /** Google issues an access token for an hour; it is renewed five minutes early. */

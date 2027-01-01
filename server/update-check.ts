@@ -1,8 +1,9 @@
+import { PROVIDER_BASE_URLS } from "../shared/providerBaseUrls.generated.ts";
 // A self-hosted server cannot replace itself, so this only says whether a newer version exists and how this install is updated.
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
 
-export const LATEST_RELEASE_URL = "https://api.github.com/repos/milind-soni/OpenMausBot/releases/latest";
+export const LATEST_RELEASE_URL = `${PROVIDER_BASE_URLS.GITHUB_API_BASE}/repos/milind-soni/OpenMausBot/releases/latest`;
 /** Written by .github/workflows/promote-stable.yml: the released version our own Clouds have run for 48 hours. */
 export const STABLE_CHANNEL_URL = "https://raw.githubusercontent.com/milind-soni/OpenMausBot/channels/stable.json";
 const CACHE_MS = 60 * 60_000;

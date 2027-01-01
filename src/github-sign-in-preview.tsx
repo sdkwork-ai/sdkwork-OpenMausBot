@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../shared/providerBaseUrls.generated.ts";
 // Dev-only: the GitHub sign-in in the real Apps panel, a Team Cloud member's Apps page and a chat's card, against made-up
 // answers, served at /github-sign-in-preview.html; not in the packaged app. Every request is answered here.
 // ?view=apps|member|team-admin|chat&connect=<slug>&whom=team&gh=out|download|expired|installing|code|mausbot|cli|token|invalid|refused|token-error|hidden
@@ -18,7 +19,7 @@ const STATUS: Record<string, GithubSignInStatus> = {
   download: { state: "signed-out", download: true },
   expired: { state: "signed-out", download: false, last: { outcome: "expired", at: AT } },
   installing: { state: "installing" },
-  code: { state: "signing-in", code: "WDJB-MJHT", verificationUrl: "https://github.com/login/device", expiresAt: Date.now() + 15 * 60_000 },
+  code: { state: "signing-in", code: "WDJB-MJHT", verificationUrl: PROVIDER_BASE_URLS.GITHUB_DEVICE_LOGIN_URL, expiresAt: Date.now() + 15 * 60_000 },
   mausbot: { state: "signed-in", login: "maya-shah", source: "mausbot", scopes: ["repo", "read:org", "gist"], orgs: ["acme-labs", "maya-oss"], checkedAt: AT },
   cli: { state: "signed-in", login: "maya-shah", source: "cli", scopes: ["repo"], checkedAt: AT },
   token: { state: "signed-in", login: "maya-shah", source: "token", scopes: [], checkedAt: AT },

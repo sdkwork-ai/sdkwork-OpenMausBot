@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../shared/providerBaseUrls.generated.ts";
 // Dev-only gallery of a bot handing a step to the person, served at /handoff-preview.html; not in the packaged app. It
 // mounts the real chat, sidebar and viewer pill over a fixed store with no server behind it.
 // ?view=pending|connecting|stack|collapsed|suggest-waiting|pill-watching|pill-control|pill-request|sidebar|site&skin=midnight|daylight
@@ -54,7 +55,7 @@ function messages(): Message[] {
     message("card2", 3, { kind: "signin", text: "Solve the human check on the page.", signIn: handoff({ need: "captcha", instruction: "Solve the human check on the page.", site: "", url: "" }) }),
   ];
   if (view === "site") return [...opening,
-    message("card", 2, { kind: "signin", signIn: { url: "https://github.com/login", site: "github.com", place: "browser", reason: "To read the issues on your repositories" } }),
+    message("card", 2, { kind: "signin", signIn: { url: PROVIDER_BASE_URLS.GITHUB_LOGIN_URL, site: "github.com", place: "browser", reason: "To read the issues on your repositories" } }),
   ];
   return [...opening, message("card", 2, { kind: "signin", text: INSTRUCTION, signIn: handoff() })];
 }

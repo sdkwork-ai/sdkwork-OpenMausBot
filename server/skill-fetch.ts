@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../shared/providerBaseUrls.generated.ts";
 import { z } from "zod";
 
 import type { GitHubSkillOrigin, SkippedSkillFile } from "../shared/skill-import.ts";
@@ -7,7 +8,7 @@ import { planSkillFolder, SKILL_FOLDER_LIMITS, type SkillFolderFile } from "./sk
 import { entriesBelow, readWholeListing, TREE, type TreeEntry, treeEntries, type WholeListing } from "./skill-listing.ts";
 import { filesInPack, gitBlobSha } from "./skill-pack.ts";
 
-const API = "https://api.github.com";
+const API = PROVIDER_BASE_URLS.GITHUB_API_BASE;
 const RAW_HOST = "raw.githubusercontent.com";
 const PACK_HOST = "codeload.github.com";
 const USER_AGENT = "OpenMausBot-skills";

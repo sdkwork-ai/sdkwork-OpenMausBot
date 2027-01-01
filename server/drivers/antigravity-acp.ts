@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../../shared/providerBaseUrls.generated.ts";
 // Google's Antigravity ACP server as a child process: its isolated profile and launch environment, the sign-in link it
 // announces, the redirect it waits for, and its model catalog.
 //
@@ -628,7 +629,7 @@ export function parseAntigravityAuthorizationUrl(authorizationUrl: string): {
   const state = url.searchParams.get("state");
   const redirectUri = url.searchParams.get("redirect_uri");
   if (
-    url.origin !== "https://accounts.google.com" ||
+    url.origin !== PROVIDER_BASE_URLS.GOOGLE_ACCOUNTS_ORIGIN ||
     url.pathname !== "/o/oauth2/v2/auth" ||
     url.username || url.password || url.hash ||
     url.searchParams.getAll("state").length !== 1 ||
@@ -694,7 +695,7 @@ export function validateAntigravityCallbackUrl(
     states.length !== 1 || states[0] !== pending.state ||
     !((codes.length === 1 && codes[0] && errors.length === 0) ||
       (errors.length === 1 && errors[0] && codes.length === 0)) ||
-    issuers.length > 1 || (issuers.length === 1 && issuers[0] !== "https://accounts.google.com")
+    issuers.length > 1 || (issuers.length === 1 && issuers[0] !== PROVIDER_BASE_URLS.GOOGLE_ACCOUNTS_ORIGIN)
   ) throw new Error("This redirect URL does not belong to the current sign-in.");
   return callback;
 }

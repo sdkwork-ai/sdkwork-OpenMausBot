@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../../shared/providerBaseUrls.generated.ts";
 // GitHub sign-in for the server's own git and GitHub actions: GitHub CLI's device-code login (the person types a code on
 // github.com; nothing is registered by the person or by OpenMausBot), or a pasted fine-grained token, or on This computer
 // the person's own GitHub CLI sign-in, which is only ever read.
@@ -189,7 +190,7 @@ export function createGithubSignIn(deps: GithubSignInDeps): GithubSignIn {
   async function checkToken(token: string, savedLogin: string | null): Promise<Known | "unreachable"> {
     let response: Response;
     try {
-      response = await fetchImpl("https://api.github.com/user", {
+      response = await fetchImpl(`${PROVIDER_BASE_URLS.GITHUB_API_BASE}/user`, {
         headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "user-agent": "OpenMausBot", "x-github-api-version": "2022-11-28" },
         signal: AbortSignal.timeout(20_000),
       });

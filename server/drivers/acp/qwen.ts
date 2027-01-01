@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from "../../../shared/providerBaseUrls.generated.ts";
 // Qwen Code (`qwen --acp`), custom-only: live local hosts are written into ~/.qwen/settings.json modelProviders.
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -221,9 +222,9 @@ const support: AcpSupport = {
   loginNote: "Qwen Code CLI is not installed",
   install: {
     command: {
-      darwin: "curl -fsSL https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh | bash",
-      linux: "curl -fsSL https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh | bash",
-      win32: "irm https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.ps1 | iex",
+      darwin: `curl -fsSL ${PROVIDER_BASE_URLS.QWEN_CODE_ASSETS_BASE}/installation/install-qwen-standalone.sh | bash`,
+      linux: `curl -fsSL ${PROVIDER_BASE_URLS.QWEN_CODE_ASSETS_BASE}/installation/install-qwen-standalone.sh | bash`,
+      win32: `irm ${PROVIDER_BASE_URLS.QWEN_CODE_ASSETS_BASE}/installation/install-qwen-standalone.ps1 | iex`,
     },
     docsUrl: "https://qwenlm.github.io/qwen-code-docs/en/users/overview/",
   },
